@@ -4,6 +4,7 @@
 // que el encargado de la iglesia lo aprueba y recién ahí entra a la planilla.
 
 const express = require('express');
+const QRCode = require('qrcode');
 const db = require('../database');
 const mov = require('../movimientos');
 const { verifyToken, verificarAdmin } = require('../middleware/auth');
@@ -102,16 +103,18 @@ router.post('/formulario/:token', async (req, res) => {
 // Pendientes de la iglesia y su enlace - GET /api/inscripciones
 router.get('/', verifyToken, verificarAdmin, async (req, res) => {
   try {
-    const [pendientes, iglesia] = await Promise.all([
+    const [pendientes, iglesia, integrantes] = await Promise.all([
       db.query(
         `SELECT id, nombre, grupo, seccion, dni, TO_CHAR(fecha_nacimiento, 'YYYY-MM-DD') AS fecha_nacimiento, fecha_creacion FROM inscripciones
          WHERE iglesia_id = $1 ORDER BY fecha_creacion`,
         [req.user.iglesia_id]
       ),
-      db.query('SELECT token_inscripcion FROM iglesias WHERE id = $1', [req.user.iglesia_id])
+      db.query('SELECT token_inscripcion FROM iglesias WHERE id = $1', [req.user.iglesia_id]),
+      db.query('SELECT COUNT(*) AS n FROM miembros WHERE iglesia_id = $1 AND activo = true', [req.user.iglesia_id])
     ]);
     res.json({
       token: iglesia.rows[0]?.token_inscripcion || null,
+      integrantes: Number(integrantes.rows[0].n),
       pendientes: pendientes.rows
     });
   } catch (error) {
@@ -120,28 +123,82 @@ router.get('/', verifyToken, verificarAdmin, async (req, res) => {
   }
 });
 
+// QR del enlace de la iglesia, dibujado acá - GET /api/inscripciones/qr?origen=https://...
+router.get('/qr', verifyToken, verificarAdmin, async (req, res) => {
+  try {
+    const origen = String(req.query.origen || '');
+    if (!/^https?:\/\/[A-Za-z0-9.:\[\]-]{1,200}$/.test(origen)) return res.status(400).json({ error: 'Dirección inválida' });
+    const r = await db.query('SELECT token_inscripcion FROM iglesias WHERE id = $1', [req.user.iglesia_id]);
+    const token = r.rows[0]?.token_inscripcion;
+    if (!token) return res.status(404).json({ error: 'La inscripción por enlace no está habilitada' });
+    const svg = await QRCode.toString(`${origen}/unirse/${token}`, { type: 'svg', margin: 2, errorCorrectionLevel: 'M' });
+    res.type('image/svg+xml').send(svg);
+  } catch (error) {
+    console.error('Error generando QR de inscripción:', error);
+    res.status(500).json({ error: 'Error en el servidor' });
+  }
+});
+
+// Saca la inscripción de pendientes y la suma a la planilla. Va dentro de una
+// transacción; devuelve null si ya no estaba (otro la resolvió antes).
+async function incorporar(client, id, iglesiaId) {
+  const r = await client.query(
+    'DELETE FROM inscripciones WHERE id = $1 AND iglesia_id = $2 RETURNING nombre, grupo, seccion, dni, fecha_nacimiento::text AS fecha_nacimiento',
+    [id, iglesiaId]
+  );
+  if (r.rows.length === 0) return null;
+  const { nombre, grupo, seccion, dni, fecha_nacimiento } = r.rows[0];
+  const miembro = await client.query(
+    `INSERT INTO miembros (nombre, grupo, ${columnaSeccion(grupo)}, iglesia_id, dni, fecha_nacimiento)
+     VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, nombre, grupo`,
+    [nombre, grupo, seccion, iglesiaId, dni, fecha_nacimiento]
+  );
+  return { miembro: miembro.rows[0], seccion };
+}
+
+// Aprueba de una vez las que el encargado tenía a la vista: las que lleguen
+// mientras tanto siguen pendientes - POST /api/inscripciones/aprobar-varias  Body: { ids }
+router.post('/aprobar-varias', verifyToken, verificarAdmin, async (req, res) => {
+  const ids = [...new Set((Array.isArray(req.body.ids) ? req.body.ids : []).map(Number))]
+    .filter(n => Number.isInteger(n) && n > 0 && n <= 2147483647);
+  if (ids.length === 0 || ids.length > MAXIMO_PENDIENTES) return res.status(400).json({ error: 'No hay inscripciones para aprobar' });
+
+  const client = await db.pool.connect();
+  try {
+    await client.query('BEGIN');
+    const nombres = [];
+    for (const id of ids) {
+      const hecho = await incorporar(client, id, req.user.iglesia_id);
+      if (hecho) nombres.push(hecho.miembro.nombre);
+    }
+    await client.query('COMMIT');
+    if (nombres.length) {
+      await mov.registrar({ quien: req.user, iglesiaId: req.user.iglesia_id, categoria: 'inscripciones', accion: 'Aprobó varias inscripciones', detalle: `${nombres.length}: ${nombres.join(', ')}`.slice(0, 500) });
+    }
+    res.json({ success: true, aprobadas: nombres.length });
+  } catch (error) {
+    await client.query('ROLLBACK');
+    console.error('Error aprobando inscripciones:', error);
+    res.status(500).json({ error: 'Error en el servidor' });
+  } finally {
+    client.release();
+  }
+});
+
 // Pasa la inscripción a la planilla - POST /api/inscripciones/:id/aprobar
 router.post('/:id/aprobar', verifyToken, verificarAdmin, async (req, res) => {
   const client = await db.pool.connect();
   try {
     await client.query('BEGIN');
-    const r = await client.query(
-      'DELETE FROM inscripciones WHERE id = $1 AND iglesia_id = $2 RETURNING nombre, grupo, seccion, dni, fecha_nacimiento::text AS fecha_nacimiento',
-      [req.params.id, req.user.iglesia_id]
-    );
-    if (r.rows.length === 0) {
+    const hecho = await incorporar(client, req.params.id, req.user.iglesia_id);
+    if (!hecho) {
       await client.query('ROLLBACK');
       return res.status(404).json({ error: 'La inscripción ya no existe' });
     }
-    const { nombre, grupo, seccion, dni, fecha_nacimiento } = r.rows[0];
-    const miembro = await client.query(
-      `INSERT INTO miembros (nombre, grupo, ${columnaSeccion(grupo)}, iglesia_id, dni, fecha_nacimiento)
-       VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, nombre, grupo`,
-      [nombre, grupo, seccion, req.user.iglesia_id, dni, fecha_nacimiento]
-    );
+    const { miembro: { nombre, grupo }, seccion } = hecho;
     await client.query('COMMIT');
     await mov.registrar({ quien: req.user, iglesiaId: req.user.iglesia_id, categoria: 'inscripciones', accion: 'Aprobó una inscripción', detalle: `${nombre} · ${await mov.nombreGrupo(grupo)}${seccion ? ' · ' + seccion : ''}` });
-    res.json({ success: true, miembro: miembro.rows[0] });
+    res.json({ success: true, miembro: hecho.miembro });
   } catch (error) {
     await client.query('ROLLBACK');
     console.error('Error aprobando inscripción:', error);

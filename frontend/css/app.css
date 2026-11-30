@@ -2964,3 +2964,43 @@ input::placeholder { color: var(--text-light); }
 .qr-contador { font-size: var(--fs-lg); font-weight: 600; margin: 0; }
 
 .acceso-elegido { margin-top: var(--sp-3); padding-top: var(--sp-3); border-top: 1px solid var(--border); overflow-wrap: anywhere; }
+
+/* ---------- Seguimiento de la solicitud (formulario público) ---------- */
+.seguimiento-en_revision { border-color: var(--brand-500); color: var(--text-2); }
+.seguimiento-en_revision > svg { color: var(--brand-600); }
+.seguimiento-aprobada { border-color: var(--green-200); color: var(--green-700); }
+.seguimiento-descartada { border-color: #fecdca; color: var(--red-700); background: var(--red-50); }
+.seguimiento-titulo { font-size: var(--fs-lg); font-weight: 600; color: var(--text); }
+.seguimiento-vivo { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-sm); color: var(--text-3); }
+.seguimiento-vivo .spinner { border-color: var(--brand-100); border-top-color: var(--brand-600); }
+.seguimiento-ingresar { width: 100%; max-width: 280px; margin-top: var(--sp-3); justify-content: center; text-decoration: none; }
+.seguimiento-otra { margin-top: var(--sp-3); padding: var(--sp-2); border: 0; background: none; color: var(--text-3); font: inherit; font-size: var(--fs-sm); text-decoration: underline; cursor: pointer; }
+
+/* ---------- Inicio del encargado: primeros pasos ---------- */
+.pasos-inicio {
+    margin-bottom: var(--sp-5);
+    padding: var(--sp-4);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    background: var(--surface);
+    box-shadow: var(--sh-sm);
+}
+.pasos-inicio.pasos-nuevos { border-color: var(--brand-500); background: var(--brand-50); }
+.pasos-inicio h3 { font-size: var(--fs-lg); font-weight: 600; }
+.pasos-texto { margin-top: var(--sp-1); font-size: var(--fs-sm); color: var(--text-2); }
+.pasos-enlace { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-4); margin-top: var(--sp-3); }
+.pasos-qr { flex: 0 0 auto; margin: 0 auto; padding: var(--sp-2); border: 1px solid var(--border); border-radius: var(--r-md); background: #fff; cursor: pointer; }
+.pasos-qr img { display: block; width: min(56vw, 200px); height: min(56vw, 200px); }
+.pasos-botones { display: flex; flex: 1 1 220px; flex-wrap: wrap; gap: var(--sp-2); }
+.pasos-botones .btn { flex: 1 1 140px; justify-content: center; text-decoration: none; }
+.pasos-nuevos .pasos-botones { flex-direction: column; flex-wrap: nowrap; max-width: 320px; margin: 0 auto; }
+.pasos-nuevos .pasos-botones .btn { flex: 0 0 auto; }
+.pasos-pendientes { margin-top: var(--sp-4); padding-top: var(--sp-4); border-top: 1px solid var(--border); }
+.pasos-pendientes h4 { font-size: var(--fs-base); font-weight: 600; }
+.pasos-lista { max-height: 440px; overflow-y: auto; margin: var(--sp-3) 0; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); }
+.pasos-fila { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2) var(--sp-3); padding: var(--sp-3); }
+.pasos-fila + .pasos-fila { border-top: 1px solid var(--border); }
+.pasos-datos { display: flex; flex-direction: column; flex: 1 1 200px; min-width: 0; font-size: var(--fs-sm); color: var(--text-2); overflow-wrap: anywhere; }
+.pasos-datos b { font-size: var(--fs-base); color: var(--text); }
+.pasos-acciones { display: flex; gap: var(--sp-2); margin-left: auto; }
+#pasosAprobarTodas { width: 100%; justify-content: center; }

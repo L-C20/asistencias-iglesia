@@ -184,6 +184,27 @@
                         <p id="inicioSubtitulo">Resumen de la actividad</p>
                     </div>
 
+                    <!-- Inscripción de integrantes a mano para el encargado; la arma inscripciones.js -->
+                    <section id="pasosInicio" class="pasos-inicio" hidden>
+                        <h3 id="pasosTitulo"></h3>
+                        <p class="pasos-texto" id="pasosTexto"></p>
+                        <div class="pasos-enlace" id="pasosEnlace">
+                            <button type="button" class="pasos-qr" id="pasosQr" onclick="verQrIglesia()" title="Ver en pantalla completa" hidden>
+                                <img id="pasosQrImagen" alt="Código QR para anotar integrantes">
+                            </button>
+                            <div class="pasos-botones">
+                                <a class="btn btn-primary" id="pasosWhatsapp" target="_blank" rel="noopener">Enviar por WhatsApp</a>
+                                <button type="button" class="btn btn-secondary" onclick="verQrIglesia()">Mostrar QR</button>
+                                <button type="button" class="btn btn-secondary" onclick="copiarEnlaceInscripcion()">Copiar enlace</button>
+                            </div>
+                        </div>
+                        <div class="pasos-pendientes" id="pasosPendientes" hidden>
+                            <h4 id="pasosPendientesTitulo"></h4>
+                            <div class="pasos-lista" id="pasosLista"></div>
+                            <button type="button" class="btn btn-primary" id="pasosAprobarTodas" onclick="aprobarTodasInscripciones()"></button>
+                        </div>
+                    </section>
+
                     <figure class="versiculo versiculo-cabecera">
                         <blockquote>
                             <p>“Y considerémonos unos a otros para estimularnos al amor y a las buenas obras; no dejando de congregarnos, como algunos tienen por costumbre, sino exhortándonos; y tanto más, cuanto veis que aquel día se acerca.”</p>
@@ -885,8 +906,8 @@
         <div class="modal-content">
             <button class="modal-close" onclick="cerrarQr()" aria-label="Cerrar">&times;</button>
             <h2 id="qrNombre"></h2>
-            <p class="qr-instruccion">Escanee el código con la cámara de su teléfono para dar de alta su iglesia</p>
-            <img id="qrImagen" alt="Código QR del formulario de alta">
+            <p class="qr-instruccion" id="qrInstruccion"></p>
+            <img id="qrImagen" alt="Código QR del enlace">
             <p class="qr-enlace" id="qrEnlace"></p>
             <p class="qr-contador" id="qrContador" role="status"></p>
             <button type="button" class="btn btn-secondary" onclick="copiar(document.getElementById('qrEnlace').textContent)">Copiar enlace</button>

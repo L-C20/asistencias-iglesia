@@ -116,19 +116,27 @@
             <p class="encuesta-nota">Los datos declarados se utilizan únicamente para dar de alta la iglesia en el sistema.</p>
         </form>
 
-        <!-- Enviado -->
-        <div id="encuestaGracias" class="encuesta-aviso encuesta-aviso-ok" hidden>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <!-- Enviado: se actualiza sola hasta que la solicitud se resuelve -->
+        <div id="seguimiento" class="encuesta-aviso seguimiento" hidden aria-live="polite">
+            <svg id="segIconoEspera" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+            <svg id="segIconoOk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden>
                 <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
                 <polyline points="22 4 12 14.01 9 11.01"></polyline>
             </svg>
-            <p><b>Solicitud enviada</b></p>
-            <p>Sus datos fueron recibidos correctamente y serán revisados para dar de alta la iglesia.</p>
-            <div class="acceso-elegido">
-                <p>Cuando la aprueben, ingrese en</p>
-                <p><a id="graciasEnlace" href="/"></a></p>
-                <p>con el usuario <b id="graciasUsuario"></b> y la contraseña que eligió.</p>
-            </div>
+            <svg id="segIconoNo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden>
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="8" x2="12" y2="12"></line>
+                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
+            <p class="seguimiento-titulo" id="segTitulo"></p>
+            <p id="segTexto"></p>
+            <p class="seguimiento-vivo" id="segVivo"><span class="spinner"></span> Esta pantalla se actualiza sola</p>
+            <div class="acceso-elegido" id="segAcceso"></div>
+            <a class="btn btn-primary seguimiento-ingresar" id="segIngresar" href="/" hidden>Ingresar</a>
+            <button type="button" class="seguimiento-otra" id="segOtra" hidden>Registrar otra iglesia desde este teléfono</button>
         </div>
     </main>
 

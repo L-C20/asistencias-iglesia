@@ -253,6 +253,7 @@ function cambiarTab(nombreTab, grupo) {
         if (nombreTab === 'inicio' && typeof cargarResumenInicio === 'function') {
             cargarResumenInicio();
             cargarConteosMiembros();
+            if (typeof cargarPrimerosPasos === 'function') cargarPrimerosPasos();
         }
 
         // Los reportes pueden haber cambiado: contadores y, si hay un detalle abierto, sus datos

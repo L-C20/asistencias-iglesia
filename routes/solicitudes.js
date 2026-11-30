@@ -154,6 +154,32 @@ router.get('/formulario/:token', async (req, res) => {
   }
 });
 
+// En qué quedó una solicitud enviada, para que el encargado lo vea en su
+// teléfono. Solo con el código de su propia solicitud y sin datos personales.
+// GET /api/solicitudes/estado/:token
+router.get('/estado/:token', async (req, res) => {
+  try {
+    const r = await db.query(
+      `SELECT s.estado, s.admin_usuario,
+         EXISTS (SELECT 1 FROM usuarios u
+                 WHERE u.iglesia_id = s.iglesia_id AND LOWER(u.usuario) = LOWER(s.admin_usuario)) AS acceso_elegido
+       FROM solicitudes s WHERE UPPER(s.token) = UPPER($1) AND s.estado <> 'pendiente'`,
+      [req.params.token]
+    );
+    const s = r.rows[0];
+    if (!s) return res.status(404).json({ error: 'No hay una solicitud enviada con este código' });
+    res.set('Cache-Control', 'no-store').json({
+      estado: s.estado === 'respondida' ? 'en_revision' : s.estado,
+      usuario: s.admin_usuario || '',
+      // false si se dio de alta a mano con otro usuario
+      accesoElegido: s.acceso_elegido
+    });
+  } catch (error) {
+    console.error('Error consultando el estado:', error);
+    res.status(500).json({ error: 'Error en el servidor' });
+  }
+});
+
 // El encargado envía sus datos - POST /api/solicitudes/formulario/:token
 router.post('/formulario/:token', async (req, res) => {
   try {
@@ -176,7 +202,7 @@ router.post('/formulario/:token', async (req, res) => {
            admin_usuario = $10, admin_password_hash = $11,
            fecha_respuesta = CURRENT_TIMESTAMP
        WHERE UPPER(token) = UPPER($12) AND estado = 'pendiente'
-       RETURNING id`,
+       RETURNING token`,
       [...columnasDe(datos, hash), req.params.token]
     );
 
@@ -185,7 +211,7 @@ router.post('/formulario/:token', async (req, res) => {
     }
 
     await avisarRecibida(datos);
-    res.json({ success: true, usuario: datos.usuario });
+    res.json({ success: true, usuario: datos.usuario, seguimiento: r.rows[0].token });
   } catch (error) {
     console.error('Error guardando solicitud:', error);
     res.status(500).json({ error: 'Error en el servidor' });
@@ -204,6 +230,7 @@ async function recibirDeReunion(req, res) {
   if (error) return res.status(400).json({ error });
   const hash = await bcrypt.hash(datos.password, 10);
 
+  const seguimiento = nuevoCodigo();
   const client = await db.pool.connect();
   try {
     await client.query('BEGIN');
@@ -219,7 +246,7 @@ async function recibirDeReunion(req, res) {
          (solicitante, dni, telefono, iglesia_nombre, departamento, anciano, grupos, dias_culto,
           comentarios, admin_usuario, admin_password_hash, token, etiqueta, reunion_id, estado, fecha_respuesta)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, 'respondida', CURRENT_TIMESTAMP)`,
-      [...columnasDe(datos, hash), nuevoCodigo(), reunion.nombre, reunion.id]
+      [...columnasDe(datos, hash), seguimiento, reunion.nombre, reunion.id]
     );
     await client.query('COMMIT');
   } catch (e) {
@@ -230,7 +257,7 @@ async function recibirDeReunion(req, res) {
   }
 
   await avisarRecibida(datos);
-  res.json({ success: true, usuario: datos.usuario });
+  res.json({ success: true, usuario: datos.usuario, seguimiento });
 }
 
 // ---------- Panel del super administrador ----------

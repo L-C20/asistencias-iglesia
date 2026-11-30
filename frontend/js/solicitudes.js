@@ -260,6 +260,7 @@ async function verQr(id) {
         if (!r.ok) throw new Error('No se pudo generar el QR');
         document.getElementById('qrImagen').src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(await r.text());
         document.getElementById('qrNombre').textContent = reunion.nombre;
+        document.getElementById('qrInstruccion').textContent = 'Escanee el código con la cámara de su teléfono para dar de alta su iglesia';
         document.getElementById('qrEnlace').textContent = enlaceDeSolicitud(reunion.token);
         reunionEnPantalla = id;
         actualizarContadorQr();

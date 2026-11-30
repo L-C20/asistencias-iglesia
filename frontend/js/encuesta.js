@@ -21,12 +21,131 @@ function mostrarError(mensaje) {
     caja.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
+// ---------- Seguimiento de la solicitud enviada ----------
+// El teléfono recuerda su envío: si cierra la página y vuelve a abrir el
+// enlace, ve en qué quedó en lugar del formulario vacío.
+
+const CLAVE_SEGUIMIENTO = 'alta:' + TOKEN_ENCUESTA.toUpperCase();
+const INTERVALO_SEGUIMIENTO = 5000;
+let codigoSeguimiento = null;
+let temporizador = null;
+
+function leerGuardado() {
+    try { return localStorage.getItem(CLAVE_SEGUIMIENTO); } catch (e) { return null; }
+}
+
+function guardarSeguimiento(codigo) {
+    try {
+        if (codigo) localStorage.setItem(CLAVE_SEGUIMIENTO, codigo);
+        else localStorage.removeItem(CLAVE_SEGUIMIENTO);
+    } catch (e) { /* sin almacenamiento: sigue mientras la página esté abierta */ }
+}
+
+// null si la solicitud ya no existe; lanza si no se pudo consultar
+async function consultarEstado(codigo) {
+    const r = await fetch(`/api/solicitudes/estado/${encodeURIComponent(codigo)}`, { cache: 'no-store' });
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error('Sin respuesta');
+    return r.json();
+}
+
+const TEXTOS_SEGUIMIENTO = {
+    en_revision: {
+        titulo: 'Esperando aprobación',
+        texto: 'Sus datos fueron recibidos. Puede dejar esta página abierta, o cerrarla y volver a abrir el enlace desde este teléfono.'
+    },
+    aprobada: { titulo: 'Su iglesia fue aprobada', texto: 'Ya puede ingresar al sistema.' },
+    descartada: { titulo: 'La solicitud no fue aprobada', texto: 'Comuníquese con quien le compartió el enlace.' }
+};
+
+function mostrarSeguimiento(datos) {
+    const estado = TEXTOS_SEGUIMIENTO[datos.estado] ? datos.estado : 'en_revision';
+    el('encuestaCargando').hidden = true;
+    el('encuestaForm').hidden = true;
+    el('encuestaCerrada').hidden = true;
+
+    el('seguimiento').className = `encuesta-aviso seguimiento seguimiento-${estado}`;
+    el('seguimiento').hidden = false;
+    el('segIconoEspera').toggleAttribute('hidden', estado !== 'en_revision');
+    el('segIconoOk').toggleAttribute('hidden', estado !== 'aprobada');
+    el('segIconoNo').toggleAttribute('hidden', estado !== 'descartada');
+    el('segTitulo').textContent = TEXTOS_SEGUIMIENTO[estado].titulo;
+    el('segTexto').textContent = TEXTOS_SEGUIMIENTO[estado].texto;
+    el('segVivo').hidden = estado !== 'en_revision';
+    el('segIngresar').hidden = estado !== 'aprobada';
+
+    const acceso = el('segAcceso');
+    acceso.hidden = estado === 'descartada';
+    acceso.textContent = '';
+    const linea = (...partes) => {
+        const p = document.createElement('p');
+        p.append(...partes);
+        acceso.append(p);
+    };
+    const destacado = texto => {
+        const b = document.createElement('b');
+        b.textContent = texto;
+        return b;
+    };
+    if (estado === 'en_revision') {
+        linea('Cuando la aprueben, ingrese en ', destacado(location.host), ' con el usuario ', destacado(datos.usuario), ' y la contraseña que eligió.');
+    } else if (estado === 'aprobada') {
+        if (datos.accesoElegido) linea('Su usuario es ', destacado(datos.usuario), '. La contraseña es la que eligió.');
+        else linea('Quien aprobó la solicitud le informará sus datos de acceso.');
+    }
+
+    // Con el enlace de reunión, un teléfono prestado puede cargar otra iglesia
+    el('segOtra').hidden = estado === 'en_revision' ? true : codigoSeguimiento.toUpperCase() === TOKEN_ENCUESTA.toUpperCase();
+}
+
+function seguir(codigo, datos) {
+    codigoSeguimiento = codigo;
+    mostrarSeguimiento(datos);
+    clearTimeout(temporizador);
+    if (datos.estado === 'en_revision') temporizador = setTimeout(actualizarSeguimiento, INTERVALO_SEGUIMIENTO);
+}
+
+let consultando = false;
+
+async function actualizarSeguimiento() {
+    clearTimeout(temporizador);
+    if (consultando || !codigoSeguimiento) return;
+    // Con la pantalla apagada no se consulta; al volver se actualiza enseguida
+    if (document.hidden) return;
+    consultando = true;
+    try {
+        const datos = await consultarEstado(codigoSeguimiento);
+        if (!datos) {
+            guardarSeguimiento(null);
+            location.reload();
+            return;
+        }
+        seguir(codigoSeguimiento, datos);
+    } catch (e) {
+        temporizador = setTimeout(actualizarSeguimiento, INTERVALO_SEGUIMIENTO);
+    } finally {
+        consultando = false;
+    }
+}
+
 async function abrirFormulario() {
     try {
+        const guardado = leerGuardado();
+        if (guardado) {
+            const estado = await consultarEstado(guardado);
+            if (estado) return seguir(guardado, estado);
+            guardarSeguimiento(null);
+        }
+
         const r = await fetch(`/api/solicitudes/formulario/${encodeURIComponent(TOKEN_ENCUESTA)}`);
         const datos = await r.json().catch(() => ({}));
 
         if (!r.ok) {
+            // El enlace individual ya usado muestra en qué quedó esa solicitud
+            if (datos.completado) {
+                const estado = await consultarEstado(TOKEN_ENCUESTA);
+                if (estado) return seguir(TOKEN_ENCUESTA, estado);
+            }
             if (datos.cerrado) return mostrarCerrada(datos.error);
             return mostrarCerrada(datos.completado
                 ? 'Esta solicitud ya fue enviada. Si necesita modificar algún dato, solicite un nuevo enlace.'
@@ -102,11 +221,10 @@ async function enviarEncuesta(evento) {
 
         if (!r.ok) throw new Error(respuesta.error || 'No fue posible enviar la solicitud');
 
-        el('graciasUsuario').textContent = respuesta.usuario || datos.usuario;
-        el('graciasEnlace').textContent = location.host;
         el('encuestaForm').reset();
-        el('encuestaForm').hidden = true;
-        el('encuestaGracias').hidden = false;
+        guardarSeguimiento(respuesta.seguimiento);
+        seguir(respuesta.seguimiento || TOKEN_ENCUESTA,
+            { estado: 'en_revision', usuario: respuesta.usuario || datos.usuario });
         window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (e) {
         mostrarError(e.message);
@@ -120,5 +238,12 @@ async function enviarEncuesta(evento) {
 document.getElementById('encuestaForm').addEventListener('submit', enviarEncuesta);
 el('verPassword').addEventListener('change', e => {
     el('password').type = el('password2').type = e.target.checked ? 'text' : 'password';
+});
+el('segOtra').addEventListener('click', () => {
+    guardarSeguimiento(null);
+    location.reload();
+});
+document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && el('seguimiento').classList.contains('seguimiento-en_revision')) actualizarSeguimiento();
 });
 abrirFormulario();
