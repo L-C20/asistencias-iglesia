@@ -147,8 +147,8 @@ async function cargarPrimerosPasos() {
     const caja = document.getElementById('pasosInicio');
     if (!caja) return;
     clearTimeout(temporizadorPasos);
-    // El super administrador maneja los enlaces desde Configuración
-    if (localStorage.getItem('usuarioRol') !== 'admin') {
+    // Para el super administrador, la tarjeta es la de la iglesia que tiene elegida
+    if (!['admin', 'superadmin'].includes(localStorage.getItem('usuarioRol'))) {
         caja.hidden = true;
         pasosDibujados = '';
         return;
@@ -199,15 +199,27 @@ function dibujarPrimerosPasos(datos) {
     const caja = document.getElementById('pasosInicio');
     const pendientes = datos.pendientes;
     const vacia = datos.integrantes === 0;
-    caja.hidden = !datos.token && pendientes.length === 0;
-    caja.classList.toggle('pasos-nuevos', vacia);
+    // Sin enlace, solo el super administrador puede habilitarlo
+    const esSuper = localStorage.getItem('usuarioRol') === 'superadmin';
+    const puedeHabilitar = esSuper && !datos.token;
+    caja.hidden = !datos.token && !puedeHabilitar && pendientes.length === 0;
+    caja.classList.toggle('pasos-nuevos', vacia && !!datos.token);
 
-    document.getElementById('pasosTitulo').textContent = vacia ? 'Primeros pasos' : 'Inscripción de integrantes';
+    const titulo = vacia && !esSuper ? 'Primeros pasos' : 'Inscripción de integrantes';
+    // Como puede cambiar de iglesia, al super administrador se le dice cuál es
+    document.getElementById('pasosTitulo').textContent = esSuper ? `${titulo} · ${APP_CONFIG.nombre}` : titulo;
     const texto = document.getElementById('pasosTexto');
-    texto.textContent = vacia
-        ? 'Para armar la planilla, compartí el enlace con los integrantes de tu iglesia o mostrales el QR. Cada uno carga sus datos y vos los aprobás acá.'
-        : 'Para sumar integrantes, compartí el enlace o mostrá el QR.';
-    texto.hidden = !datos.token;
+    if (puedeHabilitar) {
+        texto.textContent = 'Esta iglesia todavía no tiene habilitada la inscripción por enlace.';
+    } else if (esSuper) {
+        texto.textContent = 'Para sumar integrantes a esta iglesia, compartí el enlace o mostrá el QR.';
+    } else {
+        texto.textContent = vacia
+            ? 'Para armar la planilla, compartí el enlace con los integrantes de tu iglesia o mostrales el QR. Cada uno carga sus datos y vos los aprobás acá.'
+            : 'Para sumar integrantes, compartí el enlace o mostrá el QR.';
+    }
+    texto.hidden = !datos.token && !puedeHabilitar;
+    document.getElementById('pasosHabilitar').hidden = !puedeHabilitar;
 
     document.getElementById('pasosEnlace').hidden = !datos.token;
     document.getElementById('pasosQr').hidden = !vacia;
@@ -235,6 +247,26 @@ function dibujarPrimerosPasos(datos) {
                 <button type="button" class="btn btn-sm btn-primary" onclick="aprobarInscripcion(${i.id})">Aprobar</button>
             </div>
         </div>`).join('');
+}
+
+async function habilitarEnlaceDesdeInicio() {
+    // Solo se ofrece sin enlace: generar sobre uno activo lo dejaría sin efecto
+    if (tokenInscripcion) return;
+    const boton = document.getElementById('pasosHabilitar');
+    boton.disabled = true;
+    try {
+        const r = await fetch(`${API_URL}/iglesias/${APP_CONFIG.id}/enlace-inscripcion`, {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+        });
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(data.error || 'No se pudo habilitar el enlace');
+        mostrarToast('Enlace habilitado', 'success');
+        await cargarPrimerosPasos();
+    } catch (e) {
+        mostrarToast(e.message, 'error');
+    }
+    boton.disabled = false;
 }
 
 async function aprobarTodasInscripciones() {

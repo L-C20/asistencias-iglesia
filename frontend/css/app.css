@@ -2988,6 +2988,7 @@ input::placeholder { color: var(--text-light); }
 .pasos-inicio.pasos-nuevos { border-color: var(--brand-500); background: var(--brand-50); }
 .pasos-inicio h3 { font-size: var(--fs-lg); font-weight: 600; }
 .pasos-texto { margin-top: var(--sp-1); font-size: var(--fs-sm); color: var(--text-2); }
+.pasos-habilitar { margin-top: var(--sp-3); }
 .pasos-enlace { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-4); margin-top: var(--sp-3); }
 .pasos-qr { flex: 0 0 auto; margin: 0 auto; padding: var(--sp-2); border: 1px solid var(--border); border-radius: var(--r-md); background: #fff; cursor: pointer; }
 .pasos-qr img { display: block; width: min(56vw, 200px); height: min(56vw, 200px); }
