@@ -172,7 +172,6 @@ function darDeAlta() {
 // ---------- Enlaces de reunión (QR) ----------
 
 let reunionesAbiertas = [];
-let reunionEnPantalla = null;
 
 async function cargarReuniones() {
     const r = await fetch(`${API_URL}/solicitudes/reuniones`, {
@@ -181,7 +180,6 @@ async function cargarReuniones() {
     if (!r.ok) return;
     reunionesAbiertas = await r.json();
     renderizarReuniones();
-    actualizarContadorQr();
 }
 
 function fechaDeCierre(valor) {
@@ -262,22 +260,13 @@ async function verQr(id) {
         document.getElementById('qrNombre').textContent = reunion.nombre;
         document.getElementById('qrInstruccion').textContent = 'Escanee el código con la cámara de su teléfono para dar de alta su iglesia';
         document.getElementById('qrEnlace').textContent = enlaceDeSolicitud(reunion.token);
-        reunionEnPantalla = id;
-        actualizarContadorQr();
         document.getElementById('modalQr').classList.add('show');
     } catch (e) {
         mostrarToast(e.message, 'error');
     }
 }
 
-function actualizarContadorQr() {
-    const reunion = reunionesAbiertas.find(x => x.id === reunionEnPantalla);
-    const el = document.getElementById('qrContador');
-    if (el) el.textContent = reunion ? textoRecibidas(reunion.recibidas) : 'Este enlace ya está cerrado';
-}
-
 function cerrarQr() {
-    reunionEnPantalla = null;
     cerrarModal('modalQr');
 }
 

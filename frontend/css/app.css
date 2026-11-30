@@ -2961,7 +2961,6 @@ input::placeholder { color: var(--text-light); }
 .qr-instruccion { font-size: clamp(14px, 2vw, 22px); max-width: 700px; margin: 0; }
 .modal-qr img { width: min(80vw, 56vh); height: min(80vw, 56vh); flex-shrink: 0; }
 .qr-enlace { font-size: var(--fs-sm); color: #52525b; overflow-wrap: anywhere; margin: 0; }
-.qr-contador { font-size: var(--fs-lg); font-weight: 600; margin: 0; }
 
 .acceso-elegido { margin-top: var(--sp-3); padding-top: var(--sp-3); border-top: 1px solid var(--border); overflow-wrap: anywhere; }
 

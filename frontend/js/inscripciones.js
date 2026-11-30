@@ -304,7 +304,6 @@ function verQrIglesia() {
     document.getElementById('qrNombre').textContent = APP_CONFIG.nombre;
     document.getElementById('qrInstruccion').textContent = 'Escanee el código con la cámara de su teléfono para anotarse en la planilla';
     document.getElementById('qrEnlace').textContent = enlaceDeInscripcion(qrIglesia.token);
-    document.getElementById('qrContador').textContent = '';
     document.getElementById('modalQr').classList.add('show');
 }
 
