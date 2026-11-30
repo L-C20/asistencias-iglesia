@@ -2988,13 +2988,11 @@ input::placeholder { color: var(--text-light); }
 .pasos-inicio h3 { font-size: var(--fs-lg); font-weight: 600; }
 .pasos-texto { margin-top: var(--sp-1); font-size: var(--fs-sm); color: var(--text-2); }
 .pasos-habilitar { margin-top: var(--sp-3); }
-.pasos-enlace { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-4); margin-top: var(--sp-3); }
-.pasos-qr { flex: 0 0 auto; margin: 0 auto; padding: var(--sp-2); border: 1px solid var(--border); border-radius: var(--r-md); background: #fff; cursor: pointer; }
+.pasos-enlace { display: flex; flex-direction: column; align-items: center; gap: var(--sp-4); margin-top: var(--sp-3); }
+.pasos-qr { padding: var(--sp-2); border: 1px solid var(--border); border-radius: var(--r-md); background: #fff; cursor: pointer; }
 .pasos-qr img { display: block; width: min(56vw, 200px); height: min(56vw, 200px); }
-.pasos-botones { display: flex; flex: 1 1 220px; flex-wrap: wrap; gap: var(--sp-2); }
-.pasos-botones .btn { flex: 1 1 140px; justify-content: center; text-decoration: none; }
-.pasos-nuevos .pasos-botones { flex-direction: column; flex-wrap: nowrap; max-width: 320px; margin: 0 auto; }
-.pasos-nuevos .pasos-botones .btn { flex: 0 0 auto; }
+.pasos-botones { display: flex; flex-direction: column; gap: var(--sp-2); width: 100%; max-width: 320px; }
+.pasos-botones .btn { justify-content: center; text-decoration: none; }
 .pasos-pendientes { margin-top: var(--sp-4); padding-top: var(--sp-4); border-top: 1px solid var(--border); }
 .pasos-pendientes h4 { font-size: var(--fs-base); font-weight: 600; }
 .pasos-lista { max-height: 440px; overflow-y: auto; margin: var(--sp-3) 0; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); }

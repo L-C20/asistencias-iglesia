@@ -222,7 +222,6 @@ function dibujarPrimerosPasos(datos) {
     document.getElementById('pasosHabilitar').hidden = !puedeHabilitar;
 
     document.getElementById('pasosEnlace').hidden = !datos.token;
-    document.getElementById('pasosQr').hidden = !vacia;
     if (datos.token) {
         document.getElementById('pasosQrImagen').src = qrIglesia.imagen;
         const mensaje = `Para anotarse en la planilla de asistencia de ${APP_CONFIG.nombre}, complete sus datos en este enlace: ${enlaceDeInscripcion(datos.token)}`;
