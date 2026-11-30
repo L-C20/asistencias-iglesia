@@ -3005,7 +3005,7 @@ input::placeholder { color: var(--text-light); }
 .pasos-acciones { display: flex; gap: var(--sp-2); margin-left: auto; }
 #pasosAprobarTodas { width: 100%; justify-content: center; }
 
-/* ---------- Registrar asistencia con el color del ministerio ---------- */
+/* ---------- Asistencia e Integrantes con el color del ministerio ---------- */
 /* Se reemplaza el acento solo dentro del modal y de la pantalla. P, A y AJ
    conservan verde, rojo y ámbar porque indican el estado */
 .tema-grupo {
@@ -3018,7 +3018,10 @@ input::placeholder { color: var(--text-light); }
 .modal.tema-grupo .modal-content { border-top: 4px solid var(--brand-500); }
 .modal.tema-grupo .modal-content > div > svg { color: var(--brand-600); }
 .tema-grupo .sobretitulo { color: var(--brand-700); }
-.tema-grupo .asistencia-header > div { padding-left: var(--sp-3); border-left: 4px solid var(--brand-500); }
+#asistencia.tema-grupo .asistencia-header > div,
+#miembros.tema-grupo .asistencia-header h2 { padding-left: var(--sp-3); border-left: 4px solid var(--brand-500); }
+.modal.tema-grupo .btn-success { background: var(--brand-600); }
+.modal.tema-grupo .btn-success:hover { background: var(--brand-700); }
 .tema-grupo .seccion-instrumento { border-left: 3px solid var(--brand-500); }
 .tema-grupo .seccion-chevron { color: var(--brand-600); }
 .tema-grupo .barra-guardar .btn-success { background: var(--brand-600); }

@@ -134,7 +134,7 @@ function marcarColor(elemento, grupo) {
     elemento.style.setProperty('--color-grupo', grupo.color || COLOR_ALABANZA);
 }
 
-// El modal y la pantalla de asistencia toman el color del grupo que se registra
+// Asistencia, Integrantes y sus modales toman el color del grupo elegido
 function aplicarTemaGrupo(elemento, grupoId) {
     if (!elemento) return;
     elemento.classList.add('tema-grupo');

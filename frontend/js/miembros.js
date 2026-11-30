@@ -14,6 +14,7 @@ function expandirSeccionesMiembros(abrir) {
 // Cambia el grupo de la pestaña Integrantes y arma su cabecera
 function mostrarGrupoMiembros(grupo) {
     grupoMiembros = grupoInfo(grupo).id;
+    aplicarTemaGrupo(document.getElementById('miembros'), grupoMiembros);
     const titulo = document.getElementById('tituloMiembros');
     if (titulo) titulo.textContent = `Integrantes - ${grupoInfo(grupoMiembros).nombre}`;
     renderSelectorGrupo('selectorGrupoMiembros', grupoMiembros, g => {
@@ -194,6 +195,7 @@ function abrirModalAgregarMiembro() {
     document.getElementById('nacimientoNuevo').value = '';
     armarSelectSeccion(grupoMiembros);
 
+    aplicarTemaGrupo(modal, grupoMiembros);
     modal.classList.add('show');
 }
 
@@ -229,6 +231,7 @@ async function editarMiembroFunc(miembroId) {
         document.getElementById('nacimientoNuevo').value = miembro.fecha_nacimiento || '';
         armarSelectSeccion(miembro.grupo, miembro.seccion || '');
 
+        aplicarTemaGrupo(modal, miembro.grupo);
         modal.classList.add('show');
         
     } catch (error) {
