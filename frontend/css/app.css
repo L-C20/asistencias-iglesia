@@ -2911,3 +2911,56 @@ input::placeholder { color: var(--text-light); }
 
 /* El punto de color queda al lado del nombre */
 #ministeriosTableBody .celda-nombre { white-space: nowrap; }
+
+/* ---------- Alta de iglesias en una reunión ---------- */
+#seccionSolicitudes .section-header { flex-wrap: wrap; gap: var(--sp-2); }
+#seccionSolicitudes .section-header h3 { margin-right: auto; }
+.titulo-aprobar { margin: var(--sp-4) 0 var(--sp-2); font-size: var(--fs-md); font-weight: 600; }
+.lista-aprobar { display: flex; flex-direction: column; gap: var(--sp-2); margin-bottom: var(--sp-4); }
+.tarjeta-reunion,
+.tarjeta-aprobar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-3);
+    padding: var(--sp-3) var(--sp-4);
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    background: var(--surface);
+}
+.tarjeta-reunion { margin: var(--sp-3) 0; border-color: var(--brand-500); background: var(--brand-50); }
+.aprobar-datos { display: flex; flex-direction: column; align-items: flex-start; flex: 1 1 200px; min-width: 0; font-size: var(--fs-sm); color: var(--text-2); overflow-wrap: anywhere; }
+.aprobar-datos > b { font-size: var(--fs-base); color: var(--text); }
+.aprobar-botones { display: flex; gap: var(--sp-2); }
+
+/* El QR ocupa toda la pantalla para proyectarlo; siempre sobre blanco */
+.modal.modal-qr { padding: 0; }
+.modal-qr .modal-content {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--sp-3);
+    width: 100%;
+    max-width: none;
+    height: 100vh;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: var(--sp-6) var(--sp-4);
+    border-radius: 0;
+    overflow-y: auto;
+    justify-content: safe center;
+    text-align: center;
+    background: #fff;
+    color: #18181b;
+}
+.modal-qr .modal-close { position: absolute; top: var(--sp-3); right: var(--sp-4); font-size: 32px; }
+.modal-qr h2 { font-size: clamp(20px, 3.5vw, 34px); margin: 0; }
+.qr-instruccion { font-size: clamp(14px, 2vw, 22px); max-width: 700px; margin: 0; }
+.modal-qr img { width: min(80vw, 56vh); height: min(80vw, 56vh); flex-shrink: 0; }
+.qr-enlace { font-size: var(--fs-sm); color: #52525b; overflow-wrap: anywhere; margin: 0; }
+.qr-contador { font-size: var(--fs-lg); font-weight: 600; margin: 0; }
+
+.acceso-elegido { margin-top: var(--sp-3); padding-top: var(--sp-3); border-top: 1px solid var(--border); overflow-wrap: anywhere; }

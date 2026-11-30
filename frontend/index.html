@@ -594,15 +594,24 @@
                         <div class="config-section" id="seccionSolicitudes" hidden>
                             <div class="section-header">
                                 <h3>Solicitudes de alta</h3>
-                                <button class="btn btn-primary" onclick="abrirModalEnlace()">
+                                <button class="btn btn-primary" onclick="abrirModalReunion()">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect><path d="M14 14h3v3h-3zM20 14h1M14 20h1M18 18h3v3h-3z"></path>
+                                    </svg>
+                                    QR para reunión
+                                </button>
+                                <button class="btn btn-secondary" onclick="abrirModalEnlace()">
                                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                         <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
                                         <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
                                     </svg>
-                                    Generar enlace
+                                    Enlace individual
                                 </button>
                             </div>
-                            <p class="ayuda-campo">El enlace se envía al encargado de la iglesia. Una vez completado, la solicitud queda registrada aquí para su revisión y alta.</p>
+                            <p class="ayuda-campo">Para una reunión, un solo QR sirve para todos los encargados. Para una sola iglesia, use el enlace individual. Las solicitudes aparecen aquí para aprobarlas.</p>
+
+                            <div id="reunionesAbiertas"></div>
+                            <div id="solicitudesPorAprobar"></div>
 
                             <div class="tabla-miembros">
                                 <table class="tabla-datos">
@@ -838,8 +847,49 @@
             <div class="modal-body" id="detalleSolicitud"></div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-danger" onclick="descartarSolicitud()">Rechazar</button>
-                <button type="button" class="btn btn-primary" onclick="crearIglesiaDesdeSolicitud()">Dar de alta</button>
+                <button type="button" class="btn btn-primary" onclick="darDeAlta()">Dar de alta</button>
             </div>
+        </div>
+    </div>
+
+    <!-- MODAL NUEVO ENLACE DE REUNIÓN (solo super administrador) -->
+    <div id="modalReunion" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span>QR para reunión</span>
+                <button class="modal-close" onclick="cerrarModal('modalReunion')">&times;</button>
+            </div>
+            <form onsubmit="crearReunion(event)">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="reunionNombre">Nombre de la reunión</label>
+                        <input type="text" id="reunionNombre" maxlength="160" autocomplete="off" required>
+                        <p class="ayuda-campo">Lo ven los encargados arriba del formulario.</p>
+                    </div>
+                    <div class="form-group">
+                        <label for="reunionVence">El enlace se cierra solo el</label>
+                        <input type="datetime-local" id="reunionVence" required>
+                        <p class="ayuda-campo">Elija un momento posterior a la reunión. También puede cerrarlo antes.</p>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="cerrarModal('modalReunion')">Cancelar</button>
+                    <button type="submit" class="btn btn-primary" id="btnCrearReunion">Generar QR</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- QR EN GRANDE, para proyectar -->
+    <div id="modalQr" class="modal modal-qr">
+        <div class="modal-content">
+            <button class="modal-close" onclick="cerrarQr()" aria-label="Cerrar">&times;</button>
+            <h2 id="qrNombre"></h2>
+            <p class="qr-instruccion">Escanee el código con la cámara de su teléfono para dar de alta su iglesia</p>
+            <img id="qrImagen" alt="Código QR del formulario de alta">
+            <p class="qr-enlace" id="qrEnlace"></p>
+            <p class="qr-contador" id="qrContador" role="status"></p>
+            <button type="button" class="btn btn-secondary" onclick="copiar(document.getElementById('qrEnlace').textContent)">Copiar enlace</button>
         </div>
     </div>
 

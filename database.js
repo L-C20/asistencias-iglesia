@@ -137,6 +137,25 @@ async function initializeDatabase() {
       )
     `);
 
+    // Enlace de reunión: uno solo (con QR) que completan varios encargados
+    // hasta la fecha de cierre
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS reuniones_alta (
+        id SERIAL PRIMARY KEY,
+        token VARCHAR(64) NOT NULL UNIQUE,
+        nombre VARCHAR(160) NOT NULL,
+        vence TIMESTAMPTZ NOT NULL,
+        cerrado BOOLEAN NOT NULL DEFAULT false,
+        maximo INTEGER NOT NULL DEFAULT 60,
+        fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+    // El encargado elige su acceso; la contraseña se guarda cifrada y se borra
+    // de la solicitud apenas se resuelve
+    await pool.query(`ALTER TABLE solicitudes ADD COLUMN IF NOT EXISTS admin_usuario VARCHAR(100)`);
+    await pool.query(`ALTER TABLE solicitudes ADD COLUMN IF NOT EXISTS admin_password_hash VARCHAR(255)`);
+    await pool.query(`ALTER TABLE solicitudes ADD COLUMN IF NOT EXISTS reunion_id INTEGER REFERENCES reuniones_alta(id) ON DELETE SET NULL`);
+
     // Inscripciones de integrantes: quien recibe el enlace de su iglesia deja
     // sus datos acá y pasan a la planilla cuando el encargado los aprueba.
     await pool.query(`

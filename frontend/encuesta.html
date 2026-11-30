@@ -85,6 +85,26 @@
             </section>
 
             <section class="encuesta-bloque">
+                <h2>Su acceso al sistema</h2>
+                <p class="ayuda-campo">Elija el usuario y la contraseña con los que va a ingresar. Anótelos: podrá usarlos cuando la solicitud sea aprobada.</p>
+                <div class="form-group">
+                    <label for="usuario">Usuario</label>
+                    <input type="text" id="usuario" minlength="3" maxlength="50" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+                </div>
+                <div class="encuesta-fila">
+                    <div class="form-group">
+                        <label for="password">Contraseña (6 caracteres o más)</label>
+                        <input type="password" id="password" minlength="6" maxlength="72" autocomplete="new-password" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="password2">Repetir contraseña</label>
+                        <input type="password" id="password2" minlength="6" maxlength="72" autocomplete="new-password" required>
+                    </div>
+                </div>
+                <label class="casilla"><input type="checkbox" id="verPassword"> <span>Mostrar contraseña</span></label>
+            </section>
+
+            <section class="encuesta-bloque">
                 <h2>Observaciones</h2>
                 <div class="form-group">
                     <label for="comentarios">Comentarios adicionales (opcional)</label>
@@ -103,7 +123,12 @@
                 <polyline points="22 4 12 14.01 9 11.01"></polyline>
             </svg>
             <p><b>Solicitud enviada</b></p>
-            <p>Sus datos fueron recibidos correctamente y serán revisados para dar de alta la iglesia. Puede cerrar esta página.</p>
+            <p>Sus datos fueron recibidos correctamente y serán revisados para dar de alta la iglesia.</p>
+            <div class="acceso-elegido">
+                <p>Cuando la aprueben, ingrese en</p>
+                <p><a id="graciasEnlace" href="/"></a></p>
+                <p>con el usuario <b id="graciasUsuario"></b> y la contraseña que eligió.</p>
+            </div>
         </div>
     </main>
 

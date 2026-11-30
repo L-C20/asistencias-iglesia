@@ -1,6 +1,6 @@
 // ===== SOLICITUDES DE ALTA DE IGLESIA (solo super administrador) =====
-// El enlace se genera acá, lo completa el encargado en /encuesta/<codigo> y la
-// respuesta vuelve a esta pantalla para aprobarla o descartarla.
+// El enlace (individual o de reunión, con QR) se genera acá, lo completa el
+// encargado en /alta/<codigo> y la respuesta vuelve para aprobarla o descartarla.
 
 let solicitudesCargadas = [];
 let solicitudAbierta = null;
@@ -29,7 +29,9 @@ async function cargarSolicitudes() {
         });
         if (!r.ok) throw new Error('No se pudieron cargar');
         solicitudesCargadas = await r.json();
+        renderizarPorAprobar();
         renderizarSolicitudes();
+        await cargarReuniones();
     } catch (e) {
         console.error('❌ Error cargando solicitudes:', e);
         tbody.innerHTML = '<tr><td colspan="5" class="tabla-vacia">No se pudieron cargar las solicitudes</td></tr>';
@@ -40,12 +42,14 @@ function renderizarSolicitudes() {
     const tbody = document.getElementById('solicitudesTableBody');
     if (!tbody) return;
 
-    if (solicitudesCargadas.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" class="tabla-vacia">No hay solicitudes registradas</td></tr>';
+    // Las que se aprueban con un toque van arriba, en tarjetas
+    const resto = solicitudesCargadas.filter(s => !s.lista_para_aprobar);
+    if (resto.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="tabla-vacia">No hay otras solicitudes</td></tr>';
         return;
     }
 
-    tbody.innerHTML = solicitudesCargadas.map(s => {
+    tbody.innerHTML = resto.map(s => {
         const estado = ETIQUETA_ESTADO[s.estado] || ETIQUETA_ESTADO.pendiente;
         const pendiente = s.estado === 'pendiente';
         return `
@@ -78,6 +82,230 @@ function renderizarSolicitudes() {
         </tr>`;
     }).join('');
 }
+
+// ---------- Para aprobar con un toque ----------
+
+function nombreDeGrupos(grupos) {
+    return grupos.map(g => g === 'coro' ? 'Coro' : 'Orquesta').join(' y ');
+}
+
+function renderizarPorAprobar() {
+    const cont = document.getElementById('solicitudesPorAprobar');
+    if (!cont) return;
+    const lista = solicitudesCargadas.filter(s => s.lista_para_aprobar);
+    // En el orden en que llegaron: las nuevas no mueven a las anteriores
+    lista.sort((a, b) => new Date(a.fecha_respuesta) - new Date(b.fecha_respuesta));
+
+    cont.innerHTML = lista.length === 0 ? '' : `
+        <h4 class="titulo-aprobar">Para aprobar (${lista.length})</h4>
+        <div class="lista-aprobar">${lista.map(s => `
+            <div class="tarjeta-aprobar">
+                <div class="aprobar-datos">
+                    <b>${escaparHtml(s.iglesia_nombre)}</b>
+                    <span>${escaparHtml(s.solicitante)} · usuario <b>${escaparHtml(s.usuario)}</b></span>
+                    <span>${[escaparHtml(s.departamento), nombreDeGrupos(s.grupos)].filter(Boolean).join(' · ')}</span>
+                    ${s.posible_repetida ? '<span class="badge badge-danger">Ya hay una iglesia con ese nombre</span>' : ''}
+                </div>
+                <div class="aprobar-botones">
+                    <button type="button" class="btn btn-secondary" onclick="abrirSolicitud(${s.id})">Ver</button>
+                    <button type="button" class="btn btn-primary" onclick="aprobarSolicitud(${s.id}, this)">Aprobar</button>
+                </div>
+            </div>`).join('')}
+        </div>`;
+}
+
+const aprobando = new Set();
+
+async function aprobarSolicitud(id, boton, confirmarRepetida = false) {
+    if (aprobando.has(id)) return;
+    aprobando.add(id);
+    if (boton) boton.disabled = true;
+    let repetida = null;
+    try {
+        const r = await fetch(`${API_URL}/solicitudes/${id}/aprobar`, {
+            method: 'POST',
+            headers: {
+                'Authorization': `Bearer ${localStorage.getItem('token')}`,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ confirmarRepetida })
+        });
+        const data = await r.json().catch(() => ({}));
+        if (r.ok) {
+            cerrarModal('modalSolicitud');
+            mostrarToast(`${data.iglesia} dada de alta. Ya puede ingresar con el usuario ${data.usuario}.`, 'success');
+            cargarSolicitudes();
+            cargarIglesias();
+            cargarMinisterios();
+            cargarConfigApp(); // el selector de iglesia de la barra superior
+        } else if (data.repetida) {
+            repetida = data.error;
+        } else {
+            mostrarToast(data.error || 'No se pudo aprobar', 'error');
+            cargarSolicitudes();
+        }
+    } catch (e) {
+        mostrarToast('No se pudo aprobar. Revise la conexión.', 'error');
+    } finally {
+        aprobando.delete(id);
+        if (boton) boton.disabled = false;
+    }
+
+    if (repetida) {
+        const ok = await confirmar({
+            titulo: 'Posible iglesia repetida',
+            mensaje: `${repetida}. ¿Crear otra de todos modos?`,
+            confirmar: 'Crear igual'
+        });
+        if (ok) await aprobarSolicitud(id, boton, true);
+    }
+}
+
+// "Dar de alta" del detalle: con acceso elegido es un toque; sin él (enlaces
+// anteriores) se abre el formulario de iglesia
+function darDeAlta() {
+    if (!solicitudAbierta) return;
+    if (solicitudAbierta.lista_para_aprobar) return aprobarSolicitud(solicitudAbierta.id);
+    crearIglesiaDesdeSolicitud();
+}
+
+// ---------- Enlaces de reunión (QR) ----------
+
+let reunionesAbiertas = [];
+let reunionEnPantalla = null;
+
+async function cargarReuniones() {
+    const r = await fetch(`${API_URL}/solicitudes/reuniones`, {
+        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+    });
+    if (!r.ok) return;
+    reunionesAbiertas = await r.json();
+    renderizarReuniones();
+    actualizarContadorQr();
+}
+
+function fechaDeCierre(valor) {
+    return new Date(valor).toLocaleString('es-AR', { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+function textoRecibidas(n) {
+    return n === 1 ? '1 solicitud recibida' : `${n} solicitudes recibidas`;
+}
+
+function renderizarReuniones() {
+    const cont = document.getElementById('reunionesAbiertas');
+    if (!cont) return;
+    cont.innerHTML = reunionesAbiertas.map(r => `
+        <div class="tarjeta-reunion">
+            <div class="aprobar-datos">
+                <b>${escaparHtml(r.nombre)}</b>
+                <span>Abierto hasta ${fechaDeCierre(r.vence)}</span>
+                <span>${textoRecibidas(r.recibidas)}</span>
+            </div>
+            <div class="aprobar-botones">
+                <button type="button" class="btn btn-primary" onclick="verQr(${r.id})">Ver QR</button>
+                <button type="button" class="btn btn-secondary" onclick="cerrarReunion(${r.id})">Cerrar enlace</button>
+            </div>
+        </div>`).join('');
+}
+
+function abrirModalReunion() {
+    const modal = document.getElementById('modalReunion');
+    if (!modal) return;
+    // Se propone una semana, hasta el final del día
+    const fin = new Date(Date.now() + 7 * 24 * 3600 * 1000);
+    const dos = n => String(n).padStart(2, '0');
+    document.getElementById('reunionVence').value = `${fin.getFullYear()}-${dos(fin.getMonth() + 1)}-${dos(fin.getDate())}T23:59`;
+    document.getElementById('reunionNombre').value = 'Reunión de encargados de música';
+    document.getElementById('btnCrearReunion').disabled = false;
+    modal.classList.add('show');
+}
+
+async function crearReunion(evento) {
+    evento.preventDefault();
+    const nombre = document.getElementById('reunionNombre').value.trim();
+    const cierre = new Date(document.getElementById('reunionVence').value);
+    if (!nombre) return mostrarToast('Indique el nombre de la reunión', 'error');
+    if (Number.isNaN(cierre.getTime())) return mostrarToast('Indique cuándo se cierra el enlace', 'error');
+
+    const boton = document.getElementById('btnCrearReunion');
+    boton.disabled = true;
+    try {
+        const r = await fetch(`${API_URL}/solicitudes/reuniones`, {
+            method: 'POST',
+            headers: {
+                'Authorization': `Bearer ${localStorage.getItem('token')}`,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ nombre, vence: cierre.toISOString() })
+        });
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(data.error || 'No se pudo generar el enlace');
+        cerrarModal('modalReunion');
+        await cargarReuniones();
+        verQr(data.id);
+    } catch (e) {
+        mostrarToast(e.message, 'error');
+        boton.disabled = false;
+    }
+}
+
+async function verQr(id) {
+    const reunion = reunionesAbiertas.find(x => x.id === id);
+    if (!reunion) return;
+    try {
+        const r = await fetch(`${API_URL}/solicitudes/reuniones/${id}/qr?origen=${encodeURIComponent(location.origin)}`, {
+            headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+        });
+        if (!r.ok) throw new Error('No se pudo generar el QR');
+        document.getElementById('qrImagen').src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(await r.text());
+        document.getElementById('qrNombre').textContent = reunion.nombre;
+        document.getElementById('qrEnlace').textContent = enlaceDeSolicitud(reunion.token);
+        reunionEnPantalla = id;
+        actualizarContadorQr();
+        document.getElementById('modalQr').classList.add('show');
+    } catch (e) {
+        mostrarToast(e.message, 'error');
+    }
+}
+
+function actualizarContadorQr() {
+    const reunion = reunionesAbiertas.find(x => x.id === reunionEnPantalla);
+    const el = document.getElementById('qrContador');
+    if (el) el.textContent = reunion ? textoRecibidas(reunion.recibidas) : 'Este enlace ya está cerrado';
+}
+
+function cerrarQr() {
+    reunionEnPantalla = null;
+    cerrarModal('modalQr');
+}
+
+async function cerrarReunion(id) {
+    const reunion = reunionesAbiertas.find(x => x.id === id);
+    if (!reunion) return;
+    const ok = await confirmar({
+        titulo: 'Cerrar enlace',
+        mensaje: `¿Cerrar el enlace de "${reunion.nombre}"? El QR dejará de recibir solicitudes. Las ya enviadas se conservan.`,
+        confirmar: 'Cerrar enlace',
+        peligroso: true
+    });
+    if (!ok) return;
+    const r = await fetch(`${API_URL}/solicitudes/reuniones/${id}/cerrar`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+    });
+    mostrarToast(r.ok ? 'Enlace cerrado' : 'No se pudo cerrar', r.ok ? 'success' : 'error');
+    cargarSolicitudes();
+}
+
+// Durante la reunión las solicitudes tienen que aparecer solas: mientras haya
+// un enlace abierto y esta sección esté a la vista, se vuelve a consultar
+setInterval(() => {
+    const seccion = document.getElementById('seccionSolicitudes');
+    const visible = seccion && !seccion.hidden && seccion.offsetParent !== null;
+    if (!visible || document.hidden || aprobando.size || !reunionesAbiertas.length) return;
+    cargarSolicitudes();
+}, 8000);
 
 // ---------- Generar el enlace ----------
 
@@ -169,6 +397,7 @@ function abrirSolicitud(id) {
         dato('Anciano que autoriza', s.anciano) +
         dato('Grupos que participan', grupos) +
         dato('Días de culto', dias) +
+        (s.usuario ? dato('Usuario elegido', s.usuario) : '') +
         (s.comentarios ? `<p class="subtitulo-bloque">Observaciones</p><p class="ayuda-campo">${escaparHtml(s.comentarios)}</p>` : '') +
         (s.estado === 'aprobada'
             ? `<p class="aviso-inline">La iglesia <b>${escaparHtml(s.iglesia_creada || s.iglesia_nombre)}</b> fue dada de alta con estos datos.</p>`
