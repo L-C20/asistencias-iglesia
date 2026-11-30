@@ -24,6 +24,7 @@ async function irAAsistencia(grupo) {
 
     document.getElementById('formConfigurarEvento').reset();
     mostrarTiposDeEvento(grupo);
+    aplicarTemaGrupo(modal, grupo);
     modal.classList.add('show');
 
     // Qué fechas ya tienen asistencia cargada (para marcarlas en los botones) y sus notas
@@ -300,6 +301,7 @@ function borrarBorrador() {
 
 // ===== ENCABEZADO: QUÉ EVENTO Y QUÉ DÍA SE ESTÁ REGISTRANDO =====
 function mostrarEncabezadoEvento() {
+    aplicarTemaGrupo(document.getElementById('asistencia'), grupoActual);
     const nombres = { santo_culto: 'Santo Culto', ensayo: 'Ensayo', bautismo: 'Bautismo', reunion: 'Reunión' };
     const sobre = document.getElementById('sobretituloAsistencia');
     const titulo = document.getElementById('tituloAsistencia');

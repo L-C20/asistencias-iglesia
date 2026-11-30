@@ -134,6 +134,13 @@ function marcarColor(elemento, grupo) {
     elemento.style.setProperty('--color-grupo', grupo.color || COLOR_ALABANZA);
 }
 
+// El modal y la pantalla de asistencia toman el color del grupo que se registra
+function aplicarTemaGrupo(elemento, grupoId) {
+    if (!elemento) return;
+    elemento.classList.add('tema-grupo');
+    elemento.style.setProperty('--color-grupo', grupoInfo(grupoId).color || COLOR_ALABANZA);
+}
+
 // Orquesta y Coro forman parte del ministerio de Alabanza. Si además se creó un
 // ministerio "Alabanza" con asistencia propia, es el que los encabeza.
 function organizarGrupos(grupos = APP_CONFIG.grupos) {
