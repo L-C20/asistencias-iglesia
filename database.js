@@ -195,6 +195,11 @@ async function initializeDatabase() {
       await pool.query(`ALTER TABLE ${tabla} ADD COLUMN IF NOT EXISTS rindio VARCHAR(10)`);
     }
 
+    // Examen de ingreso: solo "2026" o "2025 o antes"; lo cargado con año suelto o con mes se pasa a esas opciones
+    for (const tabla of ['miembros', 'inscripciones']) {
+      await pool.query(`UPDATE ${tabla} SET rindio = CASE WHEN LEFT(rindio, 4) >= '2026' THEN '2026' ELSE 'antes' END WHERE rindio ~ '^[0-9]{4}'`);
+    }
+
     console.log('✓ Base de datos inicializada correctamente');
   } catch (error) {
     console.error('Error inicializando BD:', error.message);

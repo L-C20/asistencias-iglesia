@@ -104,11 +104,11 @@ async function armarDatos(iglesiaId, grupo, tipoEvento, fechas) {
 }
 
 // Cuándo rindió el examen, como se muestra en los archivos
-const RINDIO_TEXTO = { '2026': 'Rindió en 2026', '2025': 'Rindió en 2025', antes: 'Rindió en 2024 o antes', no: 'Todavía no rindió' };
+const RINDIO_TEXTO = { '2026': 'Rindió en 2026', antes: 'Rindió en 2025 o antes', no: 'Todavía no rindió' };
 function textoRindio(v) {
-  // Un valor con mes (cargado antes) se muestra por su año
-  const m = /^(\d{4})-\d{2}$/.exec(v || '');
-  if (m) v = ['2026', '2025'].includes(m[1]) ? m[1] : 'antes';
+  // Los valores de antes ('2025', 'YYYY-MM') se muestran como corresponde
+  const m = /^(\d{4})(-\d{2})?$/.exec(v || '');
+  if (m) v = m[1] >= '2026' ? '2026' : 'antes';
   return RINDIO_TEXTO[v] || '';
 }
 

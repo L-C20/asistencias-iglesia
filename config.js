@@ -124,13 +124,13 @@ function normalizarDni(valor) {
   return /^\d{6,9}$/.test(digitos) ? digitos : null;
 }
 
-// Cuándo rindió el examen de ingreso: 'no' (todavía no), '2026', '2025' o 'antes' (2024 o antes);
-// null si no sirve. Un valor con mes ('YYYY-MM', de cuando se pedía) se pasa a su año.
-const RINDIO_VALORES = ['no', '2026', '2025', 'antes'];
+// Cuándo rindió el examen de ingreso: '2026' o 'antes' (2025 o antes); 'no' solo se conserva
+// si ya estaba cargado. Los valores de antes ('2025', 'YYYY-MM') se pasan a estos. null si no sirve.
+const RINDIO_VALORES = ['no', '2026', 'antes'];
 function normalizarRindio(valor) {
   let v = String(valor ?? '').trim();
-  const m = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(v);
-  if (m) v = ['2026', '2025'].includes(m[1]) ? m[1] : 'antes';
+  const m = /^(\d{4})(-(0[1-9]|1[0-2]))?$/.exec(v);
+  if (m) v = m[1] >= '2026' ? '2026' : 'antes';
   return RINDIO_VALORES.includes(v) ? v : null;
 }
 

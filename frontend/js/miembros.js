@@ -2,21 +2,20 @@
 var grupoMiembros = 'orquesta';
 
 // Cuándo rindió el examen, como se muestra en pantalla
-const ETIQUETA_RINDIO = { '2026': 'Rindió en 2026', '2025': 'Rindió en 2025', antes: 'Rindió en 2024 o antes', no: 'Todavía no rindió' };
+const ETIQUETA_RINDIO = { '2026': 'Rindió en 2026', antes: 'Rindió en 2025 o antes', no: 'Todavía no rindió' };
 
-// Texto de lo que rindió; '' si no hay dato. Un valor con mes (cargado antes) se muestra por su año.
+// Texto de lo que rindió; '' si no hay dato. Los valores de antes ('2025', 'YYYY-MM') se pasan a las opciones actuales.
 // Con corto = true sale para la tabla de reportes.
 function textoRindio(valor, corto) {
-    const m = /^(\d{4})-\d{2}$/.exec(valor || '');
-    if (m) valor = ['2026', '2025'].includes(m[1]) ? m[1] : 'antes';
+    const m = /^(\d{4})(-\d{2})?$/.exec(valor || '');
+    if (m) valor = m[1] >= '2026' ? '2026' : 'antes';
     return (corto ? ETIQUETA_RINDIO_CORTA : ETIQUETA_RINDIO)[valor] || '';
 }
 
-// Formulario de integrante: un valor con mes (cargado antes) se muestra por su año
+// Formulario de integrante: los valores de antes ('2025', 'YYYY-MM') se pasan a las opciones actuales
 function cargarRindioEnFormulario(valor) {
-    const m = /^(\d{4})-\d{2}$/.exec(valor || '');
-    const anio = m ? m[1] : (valor || '');
-    document.getElementById('rindioNuevo').value = ['2026', '2025'].includes(anio) ? anio : (m ? 'antes' : anio);
+    const m = /^(\d{4})(-\d{2})?$/.exec(valor || '');
+    document.getElementById('rindioNuevo').value = m ? (m[1] >= '2026' ? '2026' : 'antes') : (valor === 'antes' ? 'antes' : '');
 }
 function valorRindioDelFormulario() {
     return document.getElementById('rindioNuevo').value;
@@ -24,7 +23,7 @@ function valorRindioDelFormulario() {
 
 // Variables globales para editar
 // Versión corta para la tabla de reportes
-const ETIQUETA_RINDIO_CORTA = { '2026': '2026', '2025': '2025', antes: '2024 o antes', no: 'No rindió' };
+const ETIQUETA_RINDIO_CORTA = { '2026': '2026', antes: '2025 o antes', no: 'No rindió' };
 
 let miembroEnEdicion = null;
 
