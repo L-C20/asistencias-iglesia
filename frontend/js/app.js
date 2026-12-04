@@ -45,9 +45,9 @@ function initApp() {
             etiqueta.textContent = nombre;
             usuarioActual.append(avatar, etiqueta);
 
-            // "Bienvenido, Lucas": el saludo del Inicio lleva el primer nombre
+            // "Bienvenido, Lucas Lo Bianco": el saludo del Inicio lleva nombre y apellido
             const saludo = document.getElementById('inicioTitulo');
-            if (saludo) saludo.textContent = `Bienvenido, ${nombre.trim().split(/\s+/)[0]}`;
+            if (saludo) saludo.textContent = `Bienvenido, ${nombre.trim()}`;
         }
 
         // Quién está usando la app, al pie del menú
