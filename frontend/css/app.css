@@ -659,6 +659,17 @@ svg { flex-shrink: 0; }
 .selector-grupo-reportes { margin-bottom: var(--sp-5); }
 
 /* Aviso de que se está mirando la asistencia de otra iglesia (solo lectura) */
+.aviso-rojo {
+    margin: var(--sp-3) 0 0;
+    padding: var(--sp-3);
+    border: 1px solid #fecdca;
+    border-radius: var(--r-md);
+    background: var(--red-50);
+    color: var(--red-700);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    text-align: center;
+}
 .aviso-otra-iglesia {
     display: flex;
     align-items: center;

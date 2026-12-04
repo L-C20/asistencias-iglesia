@@ -124,7 +124,8 @@ async function rechazarInscripcion(id) {
     if (!i) return;
     const ok = await confirmar({
         titulo: 'Rechazar inscripción',
-        mensaje: `¿Rechazar la inscripción de ${i.nombre}? Se van a borrar todos los datos que ingresó (nombre, documento, teléfono y fecha de nacimiento) y no se pueden recuperar. Si después quiere sumarse, tendrá que volver a inscribirse.`,
+        mensaje: `¿Rechazar la inscripción de ${i.nombre}?`,
+        detalle: '<p class="aviso-rojo">Se eliminarán los datos ingresados</p>',
         confirmar: 'Rechazar',
         peligroso: true
     });
