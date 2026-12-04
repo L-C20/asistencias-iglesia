@@ -2,7 +2,7 @@ const express = require('express');
 const db = require('../database');
 const mov = require('../movimientos');
 const { verifyToken, verificarAdmin } = require('../middleware/auth');
-const { grupoValidoEn, SELECT_IGLESIA, columnaSeccion, normalizarDni, normalizarTelefono, normalizarFechaNacimiento } = require('../config');
+const { grupoValidoEn, SELECT_IGLESIA, columnaSeccion, normalizarDni, normalizarTelefono, normalizarRindio, normalizarFechaNacimiento } = require('../config');
 const router = express.Router();
 
 // Todo lo que se lee o escribe acá pertenece a la iglesia del usuario logueado
@@ -12,7 +12,7 @@ const router = express.Router();
 const SECCION_SQL = "CASE WHEN m.grupo = 'coro' THEN m.voz ELSE m.instrumento END AS seccion";
 
 // Datos personales de un integrante; la fecha sale como texto YYYY-MM-DD
-const PERSONALES_SQL = "m.dni, m.telefono, TO_CHAR(m.fecha_nacimiento, 'YYYY-MM-DD') AS fecha_nacimiento";
+const PERSONALES_SQL = "m.dni, m.telefono, m.rindio, TO_CHAR(m.fecha_nacimiento, 'YYYY-MM-DD') AS fecha_nacimiento";
 
 // DNI, teléfono y fecha de nacimiento son opcionales, pero si vienen tienen que ser válidos.
 // Devuelve { dni, telefono, fecha } o { error }.
@@ -23,10 +23,13 @@ function datosPersonales(body) {
   const fecha = fechaCruda ? normalizarFechaNacimiento(fechaCruda) : null;
   const telefonoCrudo = String(body.telefono ?? '').trim();
   const telefono = telefonoCrudo ? normalizarTelefono(telefonoCrudo) : null;
+  const rindioCrudo = String(body.rindio ?? '').trim();
+  const rindio = rindioCrudo ? normalizarRindio(rindioCrudo) : null;
+  if (rindioCrudo && !rindio) return { error: 'La opción de examen no es válida' };
   if (dniCrudo && !dni) return { error: 'El DNI debe tener entre 6 y 9 dígitos' };
   if (fechaCruda && !fecha) return { error: 'La fecha de nacimiento no es válida' };
   if (telefonoCrudo && !telefono) return { error: 'El teléfono debe tener al menos 8 dígitos' };
-  return { dni, telefono, fecha };
+  return { dni, telefono, rindio, fecha };
 }
 
 async function grupoHabilitado(iglesiaId, grupo) {
@@ -239,10 +242,10 @@ router.post('/miembro/nuevo', verifyToken, verificarAdmin, async (req, res) => {
     if (personales.error) return res.status(400).json({ error: personales.error });
 
     const result = await db.query(
-      `INSERT INTO miembros (nombre, grupo, ${columnaSeccion(grupo)}, iglesia_id, dni, fecha_nacimiento, telefono)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
+      `INSERT INTO miembros (nombre, grupo, ${columnaSeccion(grupo)}, iglesia_id, dni, fecha_nacimiento, telefono, rindio)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
        RETURNING id, nombre, grupo, $3::text AS seccion`,
-      [nombre, grupo, seccion, req.user.iglesia_id, personales.dni, personales.fecha, personales.telefono]
+      [nombre, grupo, seccion, req.user.iglesia_id, personales.dni, personales.fecha, personales.telefono, personales.rindio]
     );
 
     await mov.registrar({ quien: req.user, iglesiaId: req.user.iglesia_id, categoria: 'integrantes', accion: 'Agregó un integrante', detalle: `${nombre} · ${await mov.nombreGrupo(grupo)}${seccion ? ' · ' + seccion : ''}` });
@@ -297,10 +300,10 @@ router.put('/miembro/:id', verifyToken, verificarAdmin, async (req, res) => {
 
     const result = await db.query(
       `UPDATE miembros SET nombre = $1, ${columnaSeccion(actual.rows[0].grupo)} = $2,
-         dni = $5, fecha_nacimiento = $6, telefono = $7
+         dni = $5, fecha_nacimiento = $6, telefono = $7, rindio = $8
        WHERE id = $3 AND iglesia_id = $4
        RETURNING id, nombre, grupo, $2::text AS seccion`,
-      [nombre, seccion, id, req.user.iglesia_id, personales.dni, personales.fecha, personales.telefono]
+      [nombre, seccion, id, req.user.iglesia_id, personales.dni, personales.fecha, personales.telefono, personales.rindio]
     );
 
     await mov.registrar({ quien: req.user, iglesiaId: req.user.iglesia_id, categoria: 'integrantes', accion: 'Editó un integrante', detalle: `${nombre}${seccion ? ' · ' + seccion : ''}` });

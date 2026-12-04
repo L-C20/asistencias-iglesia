@@ -1,6 +1,9 @@
 // Grupo que se está viendo en la pestaña Integrantes (orquesta o coro)
 var grupoMiembros = 'orquesta';
 
+// Cuándo rindió el examen, como se muestra en pantalla
+const ETIQUETA_RINDIO = { '2026': 'Rindió en 2026', '2025': 'Rindió en 2025', antes: 'Rindió en 2024 o antes', no: 'Todavía no rindió' };
+
 // Variables globales para editar
 let miembroEnEdicion = null;
 
@@ -132,6 +135,7 @@ async function cargarMiembrosPorFiltro(grupo, filtro = '') {
                             <span><b>DNI</b> ${formatearDni(miembro.dni) || '<em>sin cargar</em>'}</span>
                             <span><b>Nacimiento</b> ${formatearFechaNacimiento(miembro.fecha_nacimiento) || '<em>sin cargar</em>'}</span>
                             <span><b>Teléfono</b> ${miembro.telefono ? escaparHtml(miembro.telefono) : '<em>sin cargar</em>'}</span>
+                            <span><b>Examen</b> ${ETIQUETA_RINDIO[miembro.rindio] || '<em>sin cargar</em>'}</span>
                         </div>
                     </div>
                     <div class="celda-acciones solo-admin">
@@ -204,6 +208,7 @@ function abrirModalAgregarMiembro() {
     document.getElementById('nombreNuevo').value = '';
     document.getElementById('dniNuevo').value = '';
     document.getElementById('telefonoNuevo').value = '';
+    document.getElementById('rindioNuevo').value = '';
     document.getElementById('nacimientoNuevo').value = '';
     armarSelectSeccion(grupoMiembros);
 
@@ -241,6 +246,7 @@ async function editarMiembroFunc(miembroId) {
         document.getElementById('nombreNuevo').value = miembro.nombre;
         document.getElementById('dniNuevo').value = miembro.dni || '';
         document.getElementById('telefonoNuevo').value = miembro.telefono || '';
+        document.getElementById('rindioNuevo').value = miembro.rindio || '';
         document.getElementById('nacimientoNuevo').value = miembro.fecha_nacimiento || '';
         armarSelectSeccion(miembro.grupo, miembro.seccion || '');
 
@@ -262,6 +268,7 @@ async function guardarNuevoMiembro(e) {
     const dni = document.getElementById('dniNuevo').value.trim();
     const fecha_nacimiento = document.getElementById('nacimientoNuevo').value;
     const telefono = document.getElementById('telefonoNuevo').value.trim();
+    const rindio = document.getElementById('rindioNuevo').value;
     const infoGrupoMiembro = grupoInfo(miembroEnEdicion ? miembroEnEdicion.grupo : grupoMiembros);
     const categoria = infoGrupoMiembro.categoria.toLowerCase();
 
@@ -286,7 +293,7 @@ async function guardarNuevoMiembro(e) {
                     'Content-Type': 'application/json',
                     'Authorization': `Bearer ${token}`
                 },
-                body: JSON.stringify({ nombre, seccion, dni, telefono, fecha_nacimiento })
+                body: JSON.stringify({ nombre, seccion, dni, telefono, rindio, fecha_nacimiento })
             });
 
             const data = await response.json();
@@ -309,7 +316,7 @@ async function guardarNuevoMiembro(e) {
                     'Content-Type': 'application/json',
                     'Authorization': `Bearer ${token}`
                 },
-                body: JSON.stringify({ nombre, grupo: grupoMiembros, seccion, dni, telefono, fecha_nacimiento })
+                body: JSON.stringify({ nombre, grupo: grupoMiembros, seccion, dni, telefono, rindio, fecha_nacimiento })
             });
 
             const data = await response.json();

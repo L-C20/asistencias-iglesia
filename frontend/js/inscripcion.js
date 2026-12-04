@@ -83,7 +83,8 @@ async function enviarInscripcion(evento) {
         seccion: el('inscripcionSeccion').value,
         dni: el('inscripcionDni').value.replace(/[.\s-]/g, ''),
         telefono: el('inscripcionTelefono').value.trim(),
-        fecha_nacimiento: el('inscripcionNacimiento').value
+        fecha_nacimiento: el('inscripcionNacimiento').value,
+        rindio: el('inscripcionRindio').value
     };
 
     if (datos.nombre.split(/\s+/).length < 2) return mostrarError('Indique su nombre y apellido');
@@ -92,6 +93,7 @@ async function enviarInscripcion(evento) {
     if (!/^\d{6,9}$/.test(datos.dni)) return mostrarError('Indique su documento de identidad (entre 6 y 9 dígitos, sin puntos)');
     if (!/^[\d\s+()-]+$/.test(datos.telefono) || datos.telefono.replace(/\D/g, '').length < 8) return mostrarError('Indique su número de teléfono (al menos 8 dígitos)');
     if (!datos.fecha_nacimiento) return mostrarError('Indique su fecha de nacimiento');
+    if (!datos.rindio) return mostrarError('Indique si rindió examen y en qué año');
     if (datos.fecha_nacimiento > new Date().toISOString().slice(0, 10)) return mostrarError('La fecha de nacimiento no puede ser futura');
 
     const boton = el('inscripcionEnviar');

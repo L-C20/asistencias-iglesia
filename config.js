@@ -124,6 +124,13 @@ function normalizarDni(valor) {
   return /^\d{6,9}$/.test(digitos) ? digitos : null;
 }
 
+// Cuándo rindió: 'no' (todavía no), '2026', '2025' o 'antes' (2024 o antes); null si no sirve
+const RINDIO_VALORES = ['no', '2026', '2025', 'antes'];
+function normalizarRindio(valor) {
+  const v = String(valor ?? '').trim();
+  return RINDIO_VALORES.includes(v) ? v : null;
+}
+
 // Teléfono con 8 a 15 dígitos; admite +, espacios, guiones y paréntesis. null si no sirve
 function normalizarTelefono(valor) {
   const texto = String(valor ?? '').trim();
@@ -142,6 +149,6 @@ function normalizarFechaNacimiento(valor) {
 }
 
 module.exports = {
-  ministeriosSQL, SELECT_IGLESIA, colorDeMinisterio, COLOR_ALABANZA, normalizarDni, normalizarTelefono, normalizarFechaNacimiento, nuevoCodigo, GRUPOS_DISPONIBLES, normalizarGrupos, configDeIglesia, grupoValidoEn, columnaSeccion,
+  ministeriosSQL, SELECT_IGLESIA, colorDeMinisterio, COLOR_ALABANZA, normalizarDni, normalizarTelefono, normalizarRindio, normalizarFechaNacimiento, nuevoCodigo, GRUPOS_DISPONIBLES, normalizarGrupos, configDeIglesia, grupoValidoEn, columnaSeccion,
   DIAS_CULTO_POR_DEFECTO, NOMBRES_DIA, normalizarDiasCulto
 };

@@ -260,7 +260,7 @@ function dibujarPrimerosPasos(datos) {
             <div class="pasos-datos">
                 <b>${escaparHtml(i.nombre)}</b>
                 <span>${[grupoInfo(i.grupo).nombre, i.seccion].filter(Boolean).map(escaparHtml).join(' · ')}</span>
-                <span>${[i.dni && `DNI ${formatearDni(i.dni)}`, i.telefono && `Tel. ${i.telefono}`, i.fecha_nacimiento && `Nac. ${formatearFechaNacimiento(i.fecha_nacimiento)}`].filter(Boolean).map(escaparHtml).join(' · ')}</span>
+                <span>${[i.dni && `DNI ${formatearDni(i.dni)}`, i.telefono && `Tel. ${i.telefono}`, i.rindio && ETIQUETA_RINDIO[i.rindio], i.fecha_nacimiento && `Nac. ${formatearFechaNacimiento(i.fecha_nacimiento)}`].filter(Boolean).map(escaparHtml).join(' · ')}</span>
             </div>
             <div class="pasos-acciones">
                 <button type="button" class="btn btn-sm btn-secondary" onclick="rechazarInscripcion(${i.id})">Rechazar</button>

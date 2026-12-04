@@ -192,6 +192,7 @@ async function initializeDatabase() {
       await pool.query(`ALTER TABLE ${tabla} ADD COLUMN IF NOT EXISTS dni VARCHAR(15)`);
       await pool.query(`ALTER TABLE ${tabla} ADD COLUMN IF NOT EXISTS fecha_nacimiento DATE`);
       await pool.query(`ALTER TABLE ${tabla} ADD COLUMN IF NOT EXISTS telefono VARCHAR(30)`);
+      await pool.query(`ALTER TABLE ${tabla} ADD COLUMN IF NOT EXISTS rindio VARCHAR(10)`);
     }
 
     console.log('✓ Base de datos inicializada correctamente');
