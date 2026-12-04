@@ -3,44 +3,23 @@ var grupoMiembros = 'orquesta';
 
 // Cuándo rindió el examen, como se muestra en pantalla
 const ETIQUETA_RINDIO = { '2026': 'Rindió en 2026', '2025': 'Rindió en 2025', antes: 'Rindió en 2024 o antes', no: 'Todavía no rindió' };
-const MESES_RINDIO = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 
-// Texto de lo que rindió: "Marzo 2026", "Todavía no rindió", etc.; '' si no hay dato.
-// Con corto = true sale para la tabla de reportes ("Mar 2026").
+// Texto de lo que rindió; '' si no hay dato. Un valor con mes (cargado antes) se muestra por su año.
+// Con corto = true sale para la tabla de reportes.
 function textoRindio(valor, corto) {
-    const m = /^(\d{4})-(\d{2})$/.exec(valor || '');
-    if (m) {
-        const mes = MESES_RINDIO[Number(m[2]) - 1];
-        return corto ? `${mes.slice(0, 3)} ${m[1]}` : `${mes} ${m[1]}`;
-    }
-    if (corto) return ETIQUETA_RINDIO_CORTA[valor] || '';
-    return ETIQUETA_RINDIO[valor] || '';
+    const m = /^(\d{4})-\d{2}$/.exec(valor || '');
+    if (m) valor = ['2026', '2025'].includes(m[1]) ? m[1] : 'antes';
+    return (corto ? ETIQUETA_RINDIO_CORTA : ETIQUETA_RINDIO)[valor] || '';
 }
 
-// Formulario de integrante: la lista (Sin cargar / Todavía no rindió / Rindió) y,
-// si rindió, el mes y el año. Un valor viejo (solo el año) se conserva si no se completa el mes.
-let rindioViejo = '';
+// Formulario de integrante: un valor con mes (cargado antes) se muestra por su año
 function cargarRindioEnFormulario(valor) {
-    const estado = document.getElementById('rindioNuevo');
-    const mes = document.getElementById('rindioMesNuevo');
-    rindioViejo = '';
-    mes.value = '';
-    if (!valor) estado.value = '';
-    else if (valor === 'no') estado.value = 'no';
-    else {
-        estado.value = 'si';
-        if (/^\d{4}-\d{2}$/.test(valor)) mes.value = valor; else rindioViejo = valor;
-    }
-    actualizarRindioFormulario();
-}
-function actualizarRindioFormulario() {
-    document.getElementById('bloqueRindioMes').hidden = document.getElementById('rindioNuevo').value !== 'si';
+    const m = /^(\d{4})-\d{2}$/.exec(valor || '');
+    const anio = m ? m[1] : (valor || '');
+    document.getElementById('rindioNuevo').value = ['2026', '2025'].includes(anio) ? anio : (m ? 'antes' : anio);
 }
 function valorRindioDelFormulario() {
-    const estado = document.getElementById('rindioNuevo').value;
-    if (estado === 'no') return 'no';
-    if (estado !== 'si') return '';
-    return document.getElementById('rindioMesNuevo').value || rindioViejo;
+    return document.getElementById('rindioNuevo').value;
 }
 
 // Variables globales para editar
@@ -314,10 +293,6 @@ async function guardarNuevoMiembro(e) {
     const fecha_nacimiento = document.getElementById('nacimientoNuevo').value;
     const telefono = document.getElementById('telefonoNuevo').value.trim();
     const rindio = valorRindioDelFormulario();
-    if (document.getElementById('rindioNuevo').value === 'si' && !rindio) {
-        mostrarError('Indique el mes y el año en que rindió');
-        return;
-    }
     const infoGrupoMiembro = grupoInfo(miembroEnEdicion ? miembroEnEdicion.grupo : grupoMiembros);
     const categoria = infoGrupoMiembro.categoria.toLowerCase();
 
