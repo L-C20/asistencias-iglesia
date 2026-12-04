@@ -65,6 +65,7 @@ function leerFormulario(body) {
     comentarios: recorte(body.comentarios, 1000),
     grupos: normalizarGrupos(body.grupos),
     dias: normalizarDiasCulto(body.dias_culto),
+    diasEnsayo: normalizarDiasCulto(body.dias_ensayo),
     usuario: String(body.usuario ?? '').replace(/\s+/g, ' ').trim(),
     password: String(body.password ?? '')
   };
@@ -82,7 +83,7 @@ function leerFormulario(body) {
 // Valores en el orden de las columnas que completa el formulario
 function columnasDe(d, hash) {
   return [d.solicitante, d.dni, d.telefono, d.iglesiaNombre, d.departamento, d.anciano,
-    d.grupos.join(','), d.dias.join(','), d.comentarios, d.usuario, hash];
+    d.grupos.join(','), d.dias.join(','), d.comentarios, d.usuario, hash, d.diasEnsayo.join(',')];
 }
 
 async function avisarRecibida(d) {
@@ -110,6 +111,7 @@ function comoSolicitud(fila) {
     anciano: fila.anciano || '',
     grupos: normalizarGrupos(fila.grupos),
     dias_culto: normalizarDiasCulto(fila.dias_culto),
+    dias_ensayo: normalizarDiasCulto(fila.dias_ensayo),
     comentarios: fila.comentarios || '',
     iglesia_id: fila.iglesia_id,
     fecha_creacion: fila.fecha_creacion,
@@ -199,9 +201,9 @@ router.post('/formulario/:token', async (req, res) => {
        SET estado = 'respondida', solicitante = $1, dni = $2, telefono = $3,
            iglesia_nombre = $4, departamento = $5, anciano = $6,
            grupos = $7, dias_culto = $8, comentarios = $9,
-           admin_usuario = $10, admin_password_hash = $11,
+           admin_usuario = $10, admin_password_hash = $11, dias_ensayo = $12,
            fecha_respuesta = CURRENT_TIMESTAMP
-       WHERE UPPER(token) = UPPER($12) AND estado = 'pendiente'
+       WHERE UPPER(token) = UPPER($13) AND estado = 'pendiente'
        RETURNING token`,
       [...columnasDe(datos, hash), req.params.token]
     );
@@ -244,8 +246,8 @@ async function recibirDeReunion(req, res) {
     await client.query(
       `INSERT INTO solicitudes
          (solicitante, dni, telefono, iglesia_nombre, departamento, anciano, grupos, dias_culto,
-          comentarios, admin_usuario, admin_password_hash, token, etiqueta, reunion_id, estado, fecha_respuesta)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, 'respondida', CURRENT_TIMESTAMP)`,
+          comentarios, admin_usuario, admin_password_hash, dias_ensayo, token, etiqueta, reunion_id, estado, fecha_respuesta)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, 'respondida', CURRENT_TIMESTAMP)`,
       [...columnasDe(datos, hash), seguimiento, reunion.nombre, reunion.id]
     );
     await client.query('COMMIT');
@@ -368,10 +370,10 @@ router.post('/:id/aprobar', verifyToken, verificarSuperadmin, async (req, res) =
     const dias = normalizarDiasCulto(s.dias_culto);
     const enlace = nuevoCodigo();
     const iglesia = await client.query(
-      `INSERT INTO iglesias (nombre, departamento, anciano, grupos, dias_culto, bautismos, token_inscripcion)
-       VALUES ($1, $2, $3, $4, $5, false, $6) RETURNING id, nombre`,
+      `INSERT INTO iglesias (nombre, departamento, anciano, grupos, dias_culto, bautismos, token_inscripcion, dias_ensayo)
+       VALUES ($1, $2, $3, $4, $5, false, $6, $7) RETURNING id, nombre`,
       [s.iglesia_nombre, s.departamento, s.anciano, (grupos.length ? grupos : ['orquesta']).join(','),
-        (dias.length ? dias : DIAS_CULTO_POR_DEFECTO).join(','), enlace]
+        (dias.length ? dias : DIAS_CULTO_POR_DEFECTO).join(','), enlace, normalizarDiasCulto(s.dias_ensayo).join(',')]
     );
     await client.query(
       'INSERT INTO usuarios (usuario, password, rol, nombre_completo, iglesia_id) VALUES ($1, $2, $3, $4, $5)',

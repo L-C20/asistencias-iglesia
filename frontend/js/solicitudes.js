@@ -374,6 +374,7 @@ function abrirSolicitud(id) {
 
     const grupos = s.grupos.map(g => g === 'coro' ? 'Coro' : 'Orquesta').join(' y ');
     const dias = s.dias_culto.map(d => NOMBRES_DIA[d]).join(' · ');
+    const diasEnsayo = (s.dias_ensayo || []).map(d => NOMBRES_DIA[d]).join(' · ');
     const resuelta = s.estado === 'aprobada' || s.estado === 'descartada';
 
     document.getElementById('detalleSolicitud').innerHTML =
@@ -387,6 +388,7 @@ function abrirSolicitud(id) {
         dato('Anciano que autoriza', s.anciano) +
         dato('Grupos que participan', grupos) +
         dato('Días de culto', dias) +
+        dato('Días de ensayo', diasEnsayo) +
         (s.usuario ? dato('Usuario elegido', s.usuario) : '') +
         (s.comentarios ? `<p class="subtitulo-bloque">Observaciones</p><p class="ayuda-campo">${escaparHtml(s.comentarios)}</p>` : '') +
         (s.estado === 'aprobada'
@@ -413,6 +415,7 @@ function crearIglesiaDesdeSolicitud() {
     document.getElementById('iglesiaGrupoOrquesta').checked = s.grupos.includes('orquesta');
     document.getElementById('iglesiaGrupoCoro').checked = s.grupos.includes('coro');
     renderDiasCulto(s.dias_culto);
+    renderDiasEnsayo(s.dias_ensayo);
 
     // guardarIglesia() marca la solicitud cuando la creación sale bien
     solicitudDeAlta = s.id;

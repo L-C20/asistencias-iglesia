@@ -166,6 +166,10 @@ async function abrirFormulario() {
             <label class="casilla casilla-dia">
                 <input type="checkbox" name="dia" value="${d.valor}"> <span>${d.nombre}</span>
             </label>`).join('');
+        el('encuestaDiasEnsayo').innerHTML = datos.dias.map(d => `
+            <label class="casilla casilla-dia">
+                <input type="checkbox" name="diaEnsayo" value="${d.valor}"> <span>${d.nombre}</span>
+            </label>`).join('');
 
         el('encuestaCargando').hidden = true;
         el('encuestaForm').hidden = false;
@@ -193,6 +197,7 @@ async function enviarEncuesta(evento) {
         anciano: el('anciano').value.trim(),
         grupos: marcados('grupo'),
         dias_culto: marcados('dia'),
+        dias_ensayo: marcados('diaEnsayo'),
         comentarios: el('comentarios').value.trim(),
         usuario: el('usuario').value.trim(),
         password: el('password').value

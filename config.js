@@ -26,7 +26,8 @@ const GRUPOS_DISPONIBLES = {
 const ORDEN_GRUPOS = Object.keys(GRUPOS_DISPONIBLES);
 
 // Días de la semana en que la iglesia hace culto (0 = domingo … 6 = sábado).
-// Los ensayos y bautismos caen cualquier día, así que esto solo rige el culto.
+// Los ensayos y bautismos caen cualquier día, así que esto solo rige el culto;
+// los días de ensayo que declara la iglesia son informativos.
 const DIAS_CULTO_POR_DEFECTO = [0, 2, 6]; // domingo, martes y sábado
 const NOMBRES_DIA = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 
@@ -93,6 +94,7 @@ function configDeIglesia(fila) {
       ...(fila.ministerios || []).map(grupoDeMinisterio)
     ],
     diasCulto: dias.length ? dias : DIAS_CULTO_POR_DEFECTO,
+    diasEnsayo: normalizarDiasCulto(fila.dias_ensayo),
     // No todas las iglesias registran bautismos
     bautismos: fila.bautismos === true
   };

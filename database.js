@@ -244,6 +244,10 @@ async function migrarAIglesias() {
     await pool.query(`UPDATE iglesias SET dias_culto = '0,2,6' WHERE dias_culto IS NULL`);
   } catch (e) { /* ya existe */ }
 
+  // Días de ensayo: se piden en el formulario de alta y se guardan en la iglesia
+  await pool.query(`ALTER TABLE iglesias ADD COLUMN IF NOT EXISTS dias_ensayo VARCHAR(20)`);
+  await pool.query(`ALTER TABLE solicitudes ADD COLUMN IF NOT EXISTS dias_ensayo VARCHAR(20)`);
+
   // Bautismos: no todas las iglesias los registran. Al estrenar la columna,
   // los conservan la iglesia original y las que ya tengan alguno cargado; el
   // resto arranca sin ellos y se habilitan desde el formulario de iglesia.

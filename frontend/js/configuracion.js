@@ -587,6 +587,7 @@ function abrirModalIglesia(id) {
 
     document.getElementById('iglesiaBautismos').checked = editando ? iglesia.bautismos === true : false;
     renderDiasCulto(editando ? iglesia.diasCulto : [0, 2, 6]);
+    renderDiasEnsayo(editando ? iglesia.diasEnsayo : []);
 
     document.getElementById('bloqueAdminIglesia').hidden = editando;
     document.getElementById('iglesiaAdminUsuario').value = '';
@@ -610,6 +611,18 @@ function renderDiasCulto(marcados) {
         </label>`).join('');
 }
 
+// Casillas de los días de ensayo (opcionales)
+function renderDiasEnsayo(marcados) {
+    const cont = document.getElementById('iglesiaDiasEnsayo');
+    if (!cont) return;
+    const elegidos = Array.isArray(marcados) ? marcados : [];
+    cont.innerHTML = NOMBRES_DIA.map((nombre, i) => `
+        <label class="casilla casilla-dia">
+            <input type="checkbox" value="${i}" ${elegidos.includes(i) ? 'checked' : ''}>
+            <span>${nombre}</span>
+        </label>`).join('');
+}
+
 async function guardarIglesia(e) {
     e.preventDefault();
 
@@ -621,12 +634,15 @@ async function guardarIglesia(e) {
 
     const dias = [...document.querySelectorAll('#iglesiaDias input:checked')].map(c => Number(c.value));
 
+    const diasEnsayo = [...document.querySelectorAll('#iglesiaDiasEnsayo input:checked')].map(c => Number(c.value));
+
     const datos = {
         nombre: document.getElementById('iglesiaNombre').value.trim(),
         departamento: document.getElementById('iglesiaDepartamento').value.trim(),
         anciano: document.getElementById('iglesiaAnciano').value.trim(),
         grupos,
         dias_culto: dias,
+        dias_ensayo: diasEnsayo,
         bautismos: document.getElementById('iglesiaBautismos').checked
     };
 
