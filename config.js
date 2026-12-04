@@ -9,7 +9,7 @@ const GRUPOS_DISPONIBLES = {
     categoria: 'Instrumento',
     secciones: [
       'Violín 1', 'Violín 2', 'Viola', 'Cello',
-      'Flauta', 'Oboe', 'Clarinete',
+      'Flauta', 'Oboe', 'Clarinete', 'Fagot',
       'Sx. Alto', 'Sx. Tenor', 'Sx. Barítono',
       'Trompeta', 'Corno', 'Trombón', 'Eufonio', 'Tuba',
       'Órgano', 'Bajo', 'Acordeón', 'Bandoneón'
