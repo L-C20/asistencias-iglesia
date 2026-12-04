@@ -5,6 +5,8 @@ var asistenciasParaGuardar = {};
 var tipoEventoAsistencia = null;
 var fechaEventoActual = null;
 var descripcionEvento = '';
+// Verdadero cuando la pantalla se abrió desde Reportes para corregir una fecha
+var editandoDesdeReportes = false;
 
 console.log('🚀 asistencia-v12.js iniciando');
 
@@ -15,6 +17,7 @@ async function irAAsistencia(grupo) {
         return;
     }
     grupoActual = grupo;
+    editandoDesdeReportes = false;
 
     const modal = document.getElementById('modalConfigurarEvento');
     if (!modal) {
@@ -200,6 +203,23 @@ function guardarConfiguracionEvento(e) {
     }, 100);
 }
 
+// ===== EDITAR UNA FECHA YA REGISTRADA (desde Reportes) =====
+function editarAsistenciaGuardada(grupo, tipoEvento, fecha, descripcion) {
+    grupoActual = grupo;
+    tipoEventoAsistencia = tipoEvento;
+    fechaEventoActual = fecha;
+    descripcionEvento = descripcion || '';
+    editandoDesdeReportes = true;
+    cargarMiembrosParaAsistencia(grupo);
+}
+
+// Atrás: a Reportes si se estaba corrigiendo una fecha; si no, a Inicio
+function salirDeAsistencia() {
+    const volverA = editandoDesdeReportes ? 'reportes' : 'inicio';
+    editandoDesdeReportes = false;
+    cambiarTab(volverA);
+}
+
 // ===== CARGAR MIEMBROS PARA ASISTENCIA =====
 async function cargarMiembrosParaAsistencia(grupo) {
     try {
@@ -230,7 +250,8 @@ async function cargarMiembrosParaAsistencia(grupo) {
         // Cada evento arranca limpio: lo guardado en la base, y encima el borrador local si lo hay
         asistenciasParaGuardar = {};
         await cargarRegistrosExistentes(grupo);
-        const borrador = leerBorrador();
+        // Al corregir una fecha no se mezcla con borradores de un registro nuevo
+        const borrador = editandoDesdeReportes ? null : leerBorrador();
         if (borrador) {
             const { _descripcion, ...marcas } = borrador;
             Object.assign(asistenciasParaGuardar, marcas);
@@ -277,6 +298,7 @@ function hayBorrador(grupo, tipo, fecha) {
 }
 
 function guardarBorrador() {
+    if (editandoDesdeReportes) return;
     try {
         const marcados = Object.fromEntries(
             Object.entries(asistenciasParaGuardar).filter(([, a]) => a.presente === true || a.presente === false)
@@ -306,7 +328,7 @@ function mostrarEncabezadoEvento() {
     const sobre = document.getElementById('sobretituloAsistencia');
     const titulo = document.getElementById('tituloAsistencia');
     const sub = document.getElementById('fechaAsistencia');
-    if (sobre) sobre.textContent = `Registrando asistencia · ${grupoInfo(grupoActual).nombre}`;
+    if (sobre) sobre.textContent = `${editandoDesdeReportes ? 'Editando asistencia' : 'Registrando asistencia'} · ${grupoInfo(grupoActual).nombre}`;
     if (titulo) titulo.textContent = nombres[tipoEventoAsistencia] || 'Asistencia';
     if (sub && fechaEventoActual) {
         const f = new Date(fechaEventoActual + 'T00:00:00');
@@ -606,10 +628,11 @@ async function guardarTodasAsistencias() {
         const data = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(data.error || `Error HTTP ${response.status}`);
 
-        mostrarToast(`${data.guardados} asistencias guardadas`, 'success');
+        const volverA = editandoDesdeReportes ? 'reportes' : 'inicio';
+        mostrarToast(editandoDesdeReportes ? 'Asistencia corregida' : `${data.guardados} asistencias guardadas`, 'success');
         borrarBorrador();
         limpiarAsistencia();
-        cambiarTab('inicio');
+        cambiarTab(volverA);
     } catch (error) {
         console.error('❌ Error guardando asistencias:', error);
         mostrarError('No se pudieron guardar las asistencias. Intentá de nuevo.');
@@ -630,6 +653,7 @@ function limpiarAsistencia() {
     tipoEventoAsistencia = null;
     fechaEventoActual = null;
     descripcionEvento = '';
+    editandoDesdeReportes = false;
 }
 
 // ===== CERRAR MODAL DE EVENTO =====
