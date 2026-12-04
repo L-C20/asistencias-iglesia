@@ -23,8 +23,13 @@ window.actualizarHeaderTabla = function() {
         const abr = DIAS_ABREVIADOS[dia.getDay()];
         const ddmm = `${String(dia.getDate()).padStart(2, '0')}/${String(dia.getMonth() + 1).padStart(2, '0')}`;
         // Mirando otra iglesia es solo lectura: no se ofrece eliminar
-        const borrar = fechasConDatos.has(fecha) && !iglesiaConsultada
-            ? `<button type="button" class="col-dia-borrar" title="Eliminar este evento" onclick="eliminarEvento('${fecha}')">
+        const acciones = fechasConDatos.has(fecha) && !iglesiaConsultada
+            ? `<button type="button" class="col-dia-editar" title="Editar la asistencia de esta fecha" aria-label="Editar la asistencia del ${ddmm}" onclick="editarAsistenciaFecha('${fecha}')">
+                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                       <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path>
+                   </svg>
+               </button>
+               <button type="button" class="col-dia-borrar" title="Eliminar este evento" onclick="eliminarEvento('${fecha}')">
                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                        <polyline points="3 6 5 6 21 6"></polyline>
                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
@@ -37,7 +42,7 @@ window.actualizarHeaderTabla = function() {
         const marcaNota = nota
             ? `<span class="col-dia-marca-nota" title="${escaparHtml(nota)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="13" y2="17"></line></svg></span>`
             : '';
-        html += `<th class="col-dia ${nota ? 'con-nota' : ''}"><span class="col-dia-nombre">${abr}${marcaNota}</span><span class="col-dia-fecha">${ddmm}</span>${borrar}</th>`;
+        html += `<th class="col-dia ${nota ? 'con-nota' : ''}"><span class="col-dia-nombre">${abr}${marcaNota}</span><span class="col-dia-fecha">${ddmm}</span><span class="col-dia-acciones">${acciones}</span></th>`;
     });
 
     headEl.innerHTML = html + '</tr>';

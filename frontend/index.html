@@ -1210,7 +1210,7 @@
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <polyline points="20 6 9 17 4 12"></polyline>
                         </svg>
-                        Continuar
+                        Registrar
                     </button>
                     <button type="button" class="btn btn-secondary" style="flex: 1;" onclick="cerrarModalEvento(); return false;">Cancelar</button>
                 </div>
@@ -1267,6 +1267,26 @@
     </div>
 
     <div class="toast-container" id="toastContainer"></div>
+
+    <!-- EDITAR LA ASISTENCIA DE UNA FECHA, desde Reportes -->
+    <div id="modalEditarAsistencia" class="modal">
+        <div class="modal-content modal-editar-asistencia">
+            <div class="modal-header">
+                <span id="editarAsistenciaTitulo">Editar asistencia</span>
+                <button class="modal-close" onclick="cerrarEdicionAsistencia()" aria-label="Cerrar">&times;</button>
+            </div>
+            <p class="ayuda-campo">Corregí lo que anotaste mal. Los cambios reemplazan lo que estaba registrado en esta fecha.</p>
+            <div class="form-group" id="editarAsistenciaEventoBloque">
+                <label for="editarAsistenciaEvento">Evento <span class="opcional">(opcional)</span></label>
+                <input type="text" id="editarAsistenciaEvento" class="form-control" maxlength="200" autocomplete="off">
+            </div>
+            <div id="editarAsistenciaLista" class="edit-lista"></div>
+            <div class="edit-pie">
+                <button type="button" class="btn btn-primary" id="editarAsistenciaGuardar" onclick="guardarEdicionAsistencia()">Guardar cambios</button>
+                <button type="button" class="btn btn-secondary" onclick="cerrarEdicionAsistencia()">Cancelar</button>
+            </div>
+        </div>
+    </div>
 
     <!-- MODAL DE CONFIRMACIÓN (reemplaza al confirm() del navegador) -->
     <div id="modalConfirmar" class="modal">

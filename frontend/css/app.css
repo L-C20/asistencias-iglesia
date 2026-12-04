@@ -2023,6 +2023,25 @@ input::placeholder { color: var(--text-light); }
 
 .nota-semana-texto { font-weight: 500; }
 
+.col-dia-acciones { display: flex; justify-content: center; gap: 6px; }
+.col-dia-editar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    margin: 6px 0 0;
+    padding: 0;
+    color: var(--brand-700);
+    background: var(--brand-50);
+    border: 1px solid var(--brand-100);
+    border-radius: var(--r-sm);
+    cursor: pointer;
+    transition: color .12s ease, background .12s ease, border-color .12s ease;
+}
+.col-dia-editar svg { width: 14px; height: 14px; }
+.col-dia-editar:hover { color: #fff; background: var(--brand-600); border-color: var(--brand-600); }
+
 .col-dia-borrar {
     display: flex;
     align-items: center;
@@ -2040,6 +2059,37 @@ input::placeholder { color: var(--text-light); }
 }
 
 .col-dia-borrar svg { width: 14px; height: 14px; }
+.col-dia-acciones .col-dia-borrar { margin: 6px 0 0; }
+
+/* Ventana para corregir la asistencia de una fecha */
+.modal-editar-asistencia { max-width: 560px; max-height: 90vh; display: flex; flex-direction: column; }
+.edit-lista { flex: 1 1 auto; overflow-y: auto; margin: var(--sp-3) calc(-1 * var(--sp-2)) 0; padding: 0 var(--sp-2); min-height: 120px; }
+.edit-seccion {
+    margin: var(--sp-4) 0 var(--sp-1);
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--text-3);
+}
+.edit-fila { padding: var(--sp-3) 0; border-bottom: 1px solid var(--border); }
+.edit-nombre { display: block; margin-bottom: var(--sp-2); font-weight: 500; }
+.edit-estados { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.edit-op {
+    padding: 8px 4px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    background: var(--surface);
+    color: var(--text-2);
+    font: 500 var(--fs-sm) var(--font);
+    cursor: pointer;
+}
+.edit-op.on.edit-op-p  { background: var(--green-50, #ecfdf3); border-color: var(--green-600, #079455); color: var(--green-700); font-weight: 600; }
+.edit-op.on.edit-op-a  { background: var(--red-50); border-color: var(--red-600); color: var(--red-700); font-weight: 600; }
+.edit-op.on.edit-op-aj { background: var(--amber-50, #fffaeb); border-color: var(--amber-600, #dc6803); color: var(--amber-700); font-weight: 600; }
+.edit-motivo { margin-top: var(--sp-2); }
+.edit-pie { display: flex; gap: var(--sp-3); margin-top: var(--sp-4); }
+.edit-pie .btn { flex: 1; }
 
 .col-dia-borrar:hover {
     color: #fff;

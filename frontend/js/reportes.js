@@ -207,6 +207,131 @@ window.eliminarEvento = async function(fecha) {
     }
 };
 
+// ===== EDITAR LA ASISTENCIA DE UNA FECHA =====
+// Abre una ventana con todos los integrantes y su estado (P / A / AJ) para
+// corregir un error de carga. Guarda con el mismo lote que usa "Registrar".
+let edicionAsistencia = null;
+const ESTADOS_EDICION = [['P', 'Presente'], ['A', 'Ausente'], ['AJ', 'Justificado']];
+
+window.editarAsistenciaFecha = function(fecha) {
+    const nombres = { santo_culto: 'Santo Culto', ensayo: 'Ensayo', bautismo: 'Bautismo', reunion: 'Reunión' };
+    const vistos = new Set();
+    const integrantes = [];
+    datosReporte.forEach(d => {
+        if (vistos.has(d.id)) return;
+        vistos.add(d.id);
+        integrantes.push({ id: d.id, nombre: d.nombre, apellido: d.apellido, seccion: d.seccion });
+    });
+
+    const estados = {};
+    integrantes.forEach(m => {
+        const r = datosReporte.find(d => d.id == m.id && d.fecha && d.fecha.split('T')[0] === fecha);
+        estados[m.id] = {
+            estado: !r ? '' : r.justified ? 'AJ' : r.presente ? 'P' : 'A',
+            nota: r && r.justified ? (r.nota || '') : ''
+        };
+    });
+    edicionAsistencia = { fecha, estados };
+
+    const [y, m, d] = fecha.split('-');
+    document.getElementById('editarAsistenciaTitulo').textContent =
+        `Editar ${nombres[tipoEventoActual] || tipoEventoActual} · ${d}/${m}/${y}`;
+    document.getElementById('editarAsistenciaEvento').value =
+        ((window.descripcionesReporte || {})[tipoEventoActual] || {})[fecha] || '';
+
+    const { grupos, orden } = agruparPorSeccion(grupoReporte, integrantes);
+    let html = '';
+    orden.forEach(seccion => {
+        html += `<p class="edit-seccion">${escaparHtml(seccion)}</p>`;
+        grupos[seccion].forEach(mi => {
+            const nombre = `${mi.nombre}${mi.apellido ? ' ' + mi.apellido : ''}`;
+            const e = estados[mi.id];
+            html += `<div class="edit-fila" data-id="${mi.id}">
+                <span class="edit-nombre">${escaparHtml(nombre)}</span>
+                <div class="edit-estados" role="group" aria-label="Estado de ${escaparHtml(nombre)}">
+                    ${ESTADOS_EDICION.map(([clave, texto]) =>
+                        `<button type="button" class="edit-op edit-op-${clave.toLowerCase()} ${e.estado === clave ? 'on' : ''}" data-estado="${clave}" aria-pressed="${e.estado === clave}">${texto}</button>`
+                    ).join('')}
+                </div>
+                <input type="text" class="form-control edit-motivo" maxlength="200" placeholder="Motivo (opcional)" value="${escaparHtml(e.nota)}" ${e.estado === 'AJ' ? '' : 'hidden'}>
+            </div>`;
+        });
+    });
+
+    const lista = document.getElementById('editarAsistenciaLista');
+    lista.innerHTML = html;
+    lista.onclick = ev => {
+        const boton = ev.target.closest('.edit-op');
+        if (!boton) return;
+        const fila = boton.closest('.edit-fila');
+        const estado = boton.dataset.estado;
+        edicionAsistencia.estados[fila.dataset.id].estado = estado;
+        fila.querySelectorAll('.edit-op').forEach(b => {
+            const activo = b === boton;
+            b.classList.toggle('on', activo);
+            b.setAttribute('aria-pressed', activo);
+        });
+        fila.querySelector('.edit-motivo').hidden = estado !== 'AJ';
+    };
+    lista.oninput = ev => {
+        if (!ev.target.classList.contains('edit-motivo')) return;
+        edicionAsistencia.estados[ev.target.closest('.edit-fila').dataset.id].nota = ev.target.value;
+    };
+
+    // Los ministerios guardan la nota del evento junto con la asistencia
+    const modal = document.getElementById('modalEditarAsistencia');
+    aplicarTemaGrupo(modal, grupoReporte);
+    lista.scrollTop = 0;
+    modal.classList.add('show');
+};
+
+window.cerrarEdicionAsistencia = function() {
+    document.getElementById('modalEditarAsistencia').classList.remove('show');
+    edicionAsistencia = null;
+};
+
+window.guardarEdicionAsistencia = async function() {
+    if (!edicionAsistencia) return;
+    const { fecha, estados } = edicionAsistencia;
+    const registros = Object.entries(estados)
+        .filter(([, e]) => e.estado)
+        .map(([id, e]) => ({
+            miembro_id: Number(id),
+            presente: e.estado === 'P',
+            justificado: e.estado === 'AJ',
+            nota: e.estado === 'AJ' ? (e.nota.trim() || null) : null
+        }));
+    if (registros.length === 0) return mostrarError('Marcá al menos un integrante');
+
+    const boton = document.getElementById('editarAsistenciaGuardar');
+    boton.disabled = true;
+    try {
+        const r = await fetch('/api/asistencia/registrar-lote', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+            body: JSON.stringify({
+                grupo: grupoReporte,
+                tipo_evento: tipoEventoActual,
+                fecha,
+                descripcion: document.getElementById('editarAsistenciaEvento').value.trim(),
+                registros
+            })
+        });
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(data.error || `Error HTTP ${r.status}`);
+
+        cerrarEdicionAsistencia();
+        mostrarToast('Asistencia corregida', 'success');
+        abrirReporteEvento(tipoEventoActual);
+        cargarReporteGrupo(grupoReporte);
+    } catch (e) {
+        console.error('❌ Error editando asistencia:', e);
+        mostrarError(e.message || 'No se pudo guardar la asistencia');
+    } finally {
+        boton.disabled = false;
+    }
+};
+
 // ===== DESCARGAR EXCEL / PDF DE LA SEMANA MOSTRADA =====
 let descargando = false;
 
