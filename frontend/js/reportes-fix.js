@@ -155,7 +155,7 @@ window.generarTablaHorizontal = function({ filas, registros, integrantes, busque
             html += '<tr class="miembro-fila">';
             html += `<td class="celda-nombre">${nombreCompleto}</td>`;
             html += `<td class="celda-detalle">${escaparHtml(miembro.seccion) || '—'}</td>`;
-            html += `<td class="celda-examen">${ETIQUETA_RINDIO_CORTA[miembro.rindio] || '—'}</td>`;
+            html += `<td class="celda-examen">${textoRindio(miembro.rindio, true) || '—'}</td>`;
             fechasCulto.forEach(fecha => {
                 const registro = registros.find(d => d.id == miembro.id && d.fecha.split('T')[0] === fecha);
                 const estado = estadoDe(registro);

@@ -3,6 +3,45 @@ var grupoMiembros = 'orquesta';
 
 // Cuándo rindió el examen, como se muestra en pantalla
 const ETIQUETA_RINDIO = { '2026': 'Rindió en 2026', '2025': 'Rindió en 2025', antes: 'Rindió en 2024 o antes', no: 'Todavía no rindió' };
+const MESES_RINDIO = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+
+// Texto de lo que rindió: "Marzo 2026", "Todavía no rindió", etc.; '' si no hay dato.
+// Con corto = true sale para la tabla de reportes ("Mar 2026").
+function textoRindio(valor, corto) {
+    const m = /^(\d{4})-(\d{2})$/.exec(valor || '');
+    if (m) {
+        const mes = MESES_RINDIO[Number(m[2]) - 1];
+        return corto ? `${mes.slice(0, 3)} ${m[1]}` : `${mes} ${m[1]}`;
+    }
+    if (corto) return ETIQUETA_RINDIO_CORTA[valor] || '';
+    return ETIQUETA_RINDIO[valor] || '';
+}
+
+// Formulario de integrante: la lista (Sin cargar / Todavía no rindió / Rindió) y,
+// si rindió, el mes y el año. Un valor viejo (solo el año) se conserva si no se completa el mes.
+let rindioViejo = '';
+function cargarRindioEnFormulario(valor) {
+    const estado = document.getElementById('rindioNuevo');
+    const mes = document.getElementById('rindioMesNuevo');
+    rindioViejo = '';
+    mes.value = '';
+    if (!valor) estado.value = '';
+    else if (valor === 'no') estado.value = 'no';
+    else {
+        estado.value = 'si';
+        if (/^\d{4}-\d{2}$/.test(valor)) mes.value = valor; else rindioViejo = valor;
+    }
+    actualizarRindioFormulario();
+}
+function actualizarRindioFormulario() {
+    document.getElementById('bloqueRindioMes').hidden = document.getElementById('rindioNuevo').value !== 'si';
+}
+function valorRindioDelFormulario() {
+    const estado = document.getElementById('rindioNuevo').value;
+    if (estado === 'no') return 'no';
+    if (estado !== 'si') return '';
+    return document.getElementById('rindioMesNuevo').value || rindioViejo;
+}
 
 // Variables globales para editar
 // Versión corta para la tabla de reportes
@@ -138,7 +177,7 @@ async function cargarMiembrosPorFiltro(grupo, filtro = '') {
                             <span><b>DNI</b> ${formatearDni(miembro.dni) || '<em>sin cargar</em>'}</span>
                             <span><b>Nacimiento</b> ${formatearFechaNacimiento(miembro.fecha_nacimiento) || '<em>sin cargar</em>'}</span>
                             <span><b>Teléfono</b> ${miembro.telefono ? escaparHtml(miembro.telefono) : '<em>sin cargar</em>'}</span>
-                            <span><b>Examen</b> ${ETIQUETA_RINDIO[miembro.rindio] || '<em>sin cargar</em>'}</span>
+                            <span><b>Examen</b> ${textoRindio(miembro.rindio) || '<em>sin cargar</em>'}</span>
                         </div>
                     </div>
                     <div class="celda-acciones solo-admin">
@@ -211,7 +250,7 @@ function abrirModalAgregarMiembro() {
     document.getElementById('nombreNuevo').value = '';
     document.getElementById('dniNuevo').value = '';
     document.getElementById('telefonoNuevo').value = '';
-    document.getElementById('rindioNuevo').value = '';
+    cargarRindioEnFormulario('');
     document.getElementById('nacimientoNuevo').value = '';
     armarSelectSeccion(grupoMiembros);
 
@@ -249,7 +288,7 @@ async function editarMiembroFunc(miembroId) {
         document.getElementById('nombreNuevo').value = miembro.nombre;
         document.getElementById('dniNuevo').value = miembro.dni || '';
         document.getElementById('telefonoNuevo').value = miembro.telefono || '';
-        document.getElementById('rindioNuevo').value = miembro.rindio || '';
+        cargarRindioEnFormulario(miembro.rindio || '');
         document.getElementById('nacimientoNuevo').value = miembro.fecha_nacimiento || '';
         armarSelectSeccion(miembro.grupo, miembro.seccion || '');
 
@@ -271,7 +310,11 @@ async function guardarNuevoMiembro(e) {
     const dni = document.getElementById('dniNuevo').value.trim();
     const fecha_nacimiento = document.getElementById('nacimientoNuevo').value;
     const telefono = document.getElementById('telefonoNuevo').value.trim();
-    const rindio = document.getElementById('rindioNuevo').value;
+    const rindio = valorRindioDelFormulario();
+    if (document.getElementById('rindioNuevo').value === 'si' && !rindio) {
+        mostrarError('Indique el mes y el año en que rindió');
+        return;
+    }
     const infoGrupoMiembro = grupoInfo(miembroEnEdicion ? miembroEnEdicion.grupo : grupoMiembros);
     const categoria = infoGrupoMiembro.categoria.toLowerCase();
 

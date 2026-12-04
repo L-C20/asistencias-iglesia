@@ -1258,13 +1258,15 @@
                 </div>
                 <div class="form-group">
                     <label for="rindioNuevo">Examen:</label>
-                    <select id="rindioNuevo">
+                    <select id="rindioNuevo" onchange="actualizarRindioFormulario()">
                         <option value="">Sin cargar</option>
-                        <option value="2026">Rindió en 2026</option>
-                        <option value="2025">Rindió en 2025</option>
-                        <option value="antes">Rindió en 2024 o antes</option>
+                        <option value="si">Rindió</option>
                         <option value="no">Todavía no rindió</option>
                     </select>
+                </div>
+                <div class="form-group" id="bloqueRindioMes" hidden>
+                    <label for="rindioMesNuevo">Mes y año en que rindió:</label>
+                    <input type="month" id="rindioMesNuevo" min="1950-01">
                 </div>
                 
                 <div style="display: flex; gap: 10px; margin-top: 20px;">

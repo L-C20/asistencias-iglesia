@@ -124,11 +124,18 @@ function normalizarDni(valor) {
   return /^\d{6,9}$/.test(digitos) ? digitos : null;
 }
 
-// Cuándo rindió: 'no' (todavía no), '2026', '2025' o 'antes' (2024 o antes); null si no sirve
-const RINDIO_VALORES = ['no', '2026', '2025', 'antes'];
+// Cuándo rindió: 'no' (todavía no) o 'YYYY-MM' (mes y año). También se aceptan
+// los valores viejos ('2026', '2025', 'antes') de lo cargado antes de pedir el mes.
+// null si no sirve
+const RINDIO_VIEJOS = ['2026', '2025', 'antes'];
 function normalizarRindio(valor) {
   const v = String(valor ?? '').trim();
-  return RINDIO_VALORES.includes(v) ? v : null;
+  if (v === 'no' || RINDIO_VIEJOS.includes(v)) return v;
+  const m = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(v);
+  if (!m) return null;
+  const hoy = new Date();
+  const mesActual = hoy.getUTCFullYear() * 12 + hoy.getUTCMonth();
+  return Number(m[1]) >= 1950 && Number(m[1]) * 12 + Number(m[2]) - 1 <= mesActual ? v : null;
 }
 
 // Teléfono con 8 a 15 dígitos; admite +, espacios, guiones y paréntesis. null si no sirve

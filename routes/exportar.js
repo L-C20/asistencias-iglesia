@@ -104,8 +104,12 @@ async function armarDatos(iglesiaId, grupo, tipoEvento, fechas) {
 }
 
 // Cuándo rindió el examen, como se muestra en los archivos
+const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 const RINDIO_TEXTO = { '2026': 'Rindió en 2026', '2025': 'Rindió en 2025', antes: 'Rindió en 2024 o antes', no: 'Todavía no rindió' };
-const textoRindio = v => RINDIO_TEXTO[v] || '';
+function textoRindio(v) {
+  const m = /^(\d{4})-(\d{2})$/.exec(v || '');
+  return m ? `${MESES[Number(m[2]) - 1]} ${m[1]}` : (RINDIO_TEXTO[v] || '');
+}
 
 // 30123456 -> 30.123.456
 const dniConPuntos = dni => (dni ? String(dni).replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '');
