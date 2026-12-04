@@ -79,6 +79,16 @@ async function cargarMiembrosPorFiltro(grupo, filtro = '') {
 
         container.innerHTML = '';
 
+        // Total del ministerio; con búsqueda, cuántos coinciden
+        const total = document.getElementById('totalMiembros');
+        if (total) {
+            const n = miembros.length;
+            total.innerHTML = texto
+                ? `<b>${visibles.length}</b> de ${n} ${n === 1 ? 'integrante' : 'integrantes'}`
+                : `<b>${n}</b> ${n === 1 ? 'integrante' : 'integrantes'}`;
+            total.hidden = n === 0;
+        }
+
         if (visibles.length === 0) {
             container.innerHTML = `<p class="lista-vacia">${texto ? 'Ningún integrante coincide con la búsqueda' : 'No hay integrantes registrados'}</p>`;
             return;
@@ -121,6 +131,7 @@ async function cargarMiembrosPorFiltro(grupo, filtro = '') {
                         <div class="miembro-datos">
                             <span><b>DNI</b> ${formatearDni(miembro.dni) || '<em>sin cargar</em>'}</span>
                             <span><b>Nacimiento</b> ${formatearFechaNacimiento(miembro.fecha_nacimiento) || '<em>sin cargar</em>'}</span>
+                            <span><b>Teléfono</b> ${miembro.telefono ? escaparHtml(miembro.telefono) : '<em>sin cargar</em>'}</span>
                         </div>
                     </div>
                     <div class="celda-acciones">
@@ -192,6 +203,7 @@ function abrirModalAgregarMiembro() {
 
     document.getElementById('nombreNuevo').value = '';
     document.getElementById('dniNuevo').value = '';
+    document.getElementById('telefonoNuevo').value = '';
     document.getElementById('nacimientoNuevo').value = '';
     armarSelectSeccion(grupoMiembros);
 
@@ -228,6 +240,7 @@ async function editarMiembroFunc(miembroId) {
 
         document.getElementById('nombreNuevo').value = miembro.nombre;
         document.getElementById('dniNuevo').value = miembro.dni || '';
+        document.getElementById('telefonoNuevo').value = miembro.telefono || '';
         document.getElementById('nacimientoNuevo').value = miembro.fecha_nacimiento || '';
         armarSelectSeccion(miembro.grupo, miembro.seccion || '');
 
@@ -248,6 +261,7 @@ async function guardarNuevoMiembro(e) {
     const seccion = document.getElementById('seccionNuevo').value;
     const dni = document.getElementById('dniNuevo').value.trim();
     const fecha_nacimiento = document.getElementById('nacimientoNuevo').value;
+    const telefono = document.getElementById('telefonoNuevo').value.trim();
     const infoGrupoMiembro = grupoInfo(miembroEnEdicion ? miembroEnEdicion.grupo : grupoMiembros);
     const categoria = infoGrupoMiembro.categoria.toLowerCase();
 
@@ -272,7 +286,7 @@ async function guardarNuevoMiembro(e) {
                     'Content-Type': 'application/json',
                     'Authorization': `Bearer ${token}`
                 },
-                body: JSON.stringify({ nombre, seccion, dni, fecha_nacimiento })
+                body: JSON.stringify({ nombre, seccion, dni, telefono, fecha_nacimiento })
             });
 
             const data = await response.json();
@@ -295,7 +309,7 @@ async function guardarNuevoMiembro(e) {
                     'Content-Type': 'application/json',
                     'Authorization': `Bearer ${token}`
                 },
-                body: JSON.stringify({ nombre, grupo: grupoMiembros, seccion, dni, fecha_nacimiento })
+                body: JSON.stringify({ nombre, grupo: grupoMiembros, seccion, dni, telefono, fecha_nacimiento })
             });
 
             const data = await response.json();

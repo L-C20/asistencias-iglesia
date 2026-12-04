@@ -2803,6 +2803,21 @@ input::placeholder { color: var(--text-light); }
 .miembro-datos b { font-weight: 600; color: var(--text-3); margin-right: 4px; }
 .miembro-datos em { color: var(--text-light); font-style: italic; }
 
+/* Total de integrantes bajo el título de la pestaña */
+.total-integrantes {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 5px;
+    margin-top: var(--sp-2);
+    padding: 4px 12px;
+    border-radius: var(--r-full);
+    background: var(--brand-50);
+    color: var(--brand-700);
+    font-size: var(--fs-sm);
+    font-weight: 500;
+}
+.total-integrantes b { font-size: var(--fs-md, 1rem); font-weight: 700; }
+
 .carga-cuando { color: var(--text-3); }
 
 /* ---------- Movimientos del sistema ---------- */

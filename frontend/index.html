@@ -270,7 +270,10 @@
                 <!-- INTEGRANTES (de un grupo a la vez) -->
                 <div id="miembros" class="tab-content">
                     <div class="asistencia-header">
-                        <h2 id="tituloMiembros">Integrantes</h2>
+                        <div>
+                            <h2 id="tituloMiembros">Integrantes</h2>
+                            <p class="total-integrantes" id="totalMiembros" hidden></p>
+                        </div>
                         <div class="selector-grupo" id="selectorGrupoMiembros" hidden></div>
                     </div>
 
@@ -1244,6 +1247,10 @@
                         <label for="nacimientoNuevo">Fecha de nacimiento:</label>
                         <input type="date" id="nacimientoNuevo" min="1900-01-01">
                     </div>
+                </div>
+                <div class="form-group">
+                    <label for="telefonoNuevo">Teléfono:</label>
+                    <input type="tel" id="telefonoNuevo" inputmode="tel" maxlength="30" placeholder="Con código de área" autocomplete="off">
                 </div>
                 
                 <div style="display: flex; gap: 10px; margin-top: 20px;">
