@@ -177,7 +177,7 @@ async function cargarMiembrosPorFiltro(grupo, filtro = '') {
                             <span><b>DNI</b> ${formatearDni(miembro.dni) || '<em>sin cargar</em>'}</span>
                             <span><b>Nacimiento</b> ${formatearFechaNacimiento(miembro.fecha_nacimiento) || '<em>sin cargar</em>'}</span>
                             <span><b>Teléfono</b> ${miembro.telefono ? escaparHtml(miembro.telefono) : '<em>sin cargar</em>'}</span>
-                            <span><b>Examen</b> ${textoRindio(miembro.rindio) || '<em>sin cargar</em>'}</span>
+                            <span><b>Examen de ingreso</b> ${textoRindio(miembro.rindio) || '<em>sin cargar</em>'}</span>
                         </div>
                     </div>
                     <div class="celda-acciones solo-admin">

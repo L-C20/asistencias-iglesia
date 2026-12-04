@@ -157,7 +157,7 @@ async function generarExcel(datos, res) {
 
   // Cabecera (fila 5)
   const cab = ws.getRow(5);
-  cab.values = ['Nombre y Apellido', datos.grupo.categoria, 'DNI', 'Nacimiento', 'Examen', ...datos.fechas.map(etiquetaFecha)];
+  cab.values = ['Nombre y Apellido', datos.grupo.categoria, 'DNI', 'Nacimiento', 'Examen de ingreso', ...datos.fechas.map(etiquetaFecha)];
   cab.eachCell(c => { c.font = { bold: true, size: 10 }; c.fill = relleno(RELLENO.cabecera); c.border = borde; c.alignment = { horizontal: 'center', vertical: 'middle' }; });
   cab.getCell(1).alignment = { horizontal: 'left' };
   cab.getCell(2).alignment = { horizontal: 'left' };
@@ -208,7 +208,7 @@ async function generarExcel(datos, res) {
   ws.getColumn(2).width = 16;
   ws.getColumn(3).width = 13;
   ws.getColumn(4).width = 13;
-  ws.getColumn(5).width = 22;
+  ws.getColumn(5).width = 24;
   for (let i = 6; i <= nCols; i++) ws.getColumn(i).width = 16;
 
   res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');

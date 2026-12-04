@@ -93,7 +93,7 @@ async function enviarInscripcion(evento) {
     if (!/^\d{6,9}$/.test(datos.dni)) return mostrarError('Indique su documento de identidad (entre 6 y 9 dígitos, sin puntos)');
     if (!/^[\d\s+()-]+$/.test(datos.telefono) || datos.telefono.replace(/\D/g, '').length < 8) return mostrarError('Indique su número de teléfono (al menos 8 dígitos)');
     if (!datos.fecha_nacimiento) return mostrarError('Indique su fecha de nacimiento');
-    if (!datos.rindio) return mostrarError(el('inscripcionRindio').value === 'si' ? 'Indique el mes y el año en que rindió' : 'Indique si rindió examen');
+    if (!datos.rindio) return mostrarError(el('inscripcionRindio').value === 'si' ? 'Indique el mes y el año en que rindió' : 'Indique si rindió el examen de ingreso');
     if (datos.rindio !== 'no' && datos.rindio > new Date().toISOString().slice(0, 7)) return mostrarError('El mes en que rindió no puede ser futuro');
     if (datos.fecha_nacimiento > new Date().toISOString().slice(0, 10)) return mostrarError('La fecha de nacimiento no puede ser futura');
 
