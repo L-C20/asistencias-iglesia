@@ -191,27 +191,17 @@
                         <figcaption>Hebreos 10:24-25</figcaption>
                     </figure>
 
-                    <!-- Inscripción de integrantes a mano para el encargado; la arma inscripciones.js -->
-                    <section id="pasosInicio" class="pasos-inicio" hidden>
-                        <h3 id="pasosTitulo"></h3>
-                        <p class="pasos-texto" id="pasosTexto"></p>
-                        <button type="button" class="btn btn-primary pasos-habilitar" id="pasosHabilitar" onclick="habilitarEnlaceDesdeInicio()" hidden>Habilitar enlace</button>
-                        <div class="pasos-enlace" id="pasosEnlace">
-                            <button type="button" class="pasos-qr" id="pasosQr" onclick="verQrIglesia()" title="Ver en pantalla completa">
-                                <img id="pasosQrImagen" alt="Código QR para anotar integrantes">
-                            </button>
-                            <div class="pasos-botones">
-                                <a class="btn btn-primary" id="pasosWhatsapp" target="_blank" rel="noopener">Enviar por WhatsApp</a>
-                                <button type="button" class="btn btn-secondary" onclick="verQrIglesia()">Mostrar QR</button>
-                                <button type="button" class="btn btn-secondary" onclick="copiarEnlaceInscripcion()">Copiar enlace</button>
-                            </div>
-                        </div>
-                        <div class="pasos-pendientes" id="pasosPendientes" hidden>
-                            <h4 id="pasosPendientesTitulo"></h4>
-                            <div class="pasos-lista" id="pasosLista"></div>
-                            <button type="button" class="btn btn-primary" id="pasosAprobarTodas" onclick="aprobarTodasInscripciones()"></button>
-                        </div>
-                    </section>
+                    <!-- Botón flotante: abre la inscripción de integrantes (QR, enlace y solicitudes) -->
+                    <button type="button" class="fab-inscripcion" id="fabInscripcion" onclick="abrirInscripcion()" aria-haspopup="dialog" hidden>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="9" cy="7" r="4"></circle>
+                            <line x1="19" y1="8" x2="19" y2="14"></line>
+                            <line x1="16" y1="11" x2="22" y2="11"></line>
+                        </svg>
+                        <span class="fab-texto">Inscripción</span>
+                        <span class="fab-contador" id="fabContador" hidden></span>
+                    </button>
 
                     <div class="resumen-grid">
                         <button class="stat-card stat-card-link" type="button" onclick="cambiarTab('miembros')" title="Ver integrantes">
@@ -899,6 +889,33 @@
                     <button type="submit" class="btn btn-primary" id="btnCrearReunion">Generar QR</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- INSCRIPCIÓN DE INTEGRANTES: QR, enlace y solicitudes por aprobar; la arma inscripciones.js -->
+    <div id="modalInscripcion" class="modal">
+        <div class="modal-content modal-inscripcion">
+            <div class="modal-header">
+                <span id="pasosTitulo"></span>
+                <button class="modal-close" onclick="cerrarModal('modalInscripcion')" aria-label="Cerrar">&times;</button>
+            </div>
+            <p class="pasos-texto" id="pasosTexto"></p>
+            <button type="button" class="btn btn-primary pasos-habilitar" id="pasosHabilitar" onclick="habilitarEnlaceDesdeInicio()" hidden>Habilitar enlace</button>
+            <div class="pasos-enlace" id="pasosEnlace">
+                <button type="button" class="pasos-qr" id="pasosQr" onclick="verQrIglesia()" title="Ver en pantalla completa">
+                    <img id="pasosQrImagen" alt="Código QR para anotar integrantes">
+                </button>
+                <div class="pasos-botones">
+                    <a class="btn btn-primary" id="pasosWhatsapp" target="_blank" rel="noopener">Enviar por WhatsApp</a>
+                    <button type="button" class="btn btn-secondary" onclick="verQrIglesia()">Mostrar QR</button>
+                    <button type="button" class="btn btn-secondary" onclick="copiarEnlaceInscripcion()">Copiar enlace</button>
+                </div>
+            </div>
+            <div class="pasos-pendientes" id="pasosPendientes" hidden>
+                <h4 id="pasosPendientesTitulo"></h4>
+                <div class="pasos-lista" id="pasosLista"></div>
+                <button type="button" class="btn btn-primary" id="pasosAprobarTodas" onclick="aprobarTodasInscripciones()"></button>
+            </div>
         </div>
     </div>
 

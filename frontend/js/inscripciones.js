@@ -132,24 +132,29 @@ async function rechazarInscripcion(id) {
     resolverInscripcion(id, 'DELETE', '', 'Inscripción rechazada');
 }
 
-// ---------- Inicio del encargado: primeros pasos ----------
-// Arriba del Inicio quedan el QR y el enlace para anotar integrantes, y las
-// inscripciones que esperan aprobación. Con la planilla vacía el QR se ve
-// directamente; después se achica a los botones.
+// ---------- Inscripción de integrantes (botón flotante del Inicio) ----------
+// Un botón flotante abre una ventana con el QR y el enlace para anotar
+// integrantes, y las inscripciones que esperan aprobación. El botón muestra
+// cuántas hay pendientes.
 
 const INTERVALO_PASOS = 10000;
 let qrIglesia = { token: null, imagen: '' };
 let pasosDibujados = '';
 let temporizadorPasos = null;
 let aprobandoTodas = false;
+let pendientesVistos = null;
+
+function abrirInscripcion() {
+    document.getElementById('modalInscripcion').classList.add('show');
+}
 
 async function cargarPrimerosPasos() {
-    const caja = document.getElementById('pasosInicio');
-    if (!caja) return;
+    const boton = document.getElementById('fabInscripcion');
+    if (!boton) return;
     clearTimeout(temporizadorPasos);
-    // Para el super administrador, la tarjeta es la de la iglesia que tiene elegida
+    // Para el super administrador, es la inscripción de la iglesia que tiene elegida
     if (!['admin', 'superadmin'].includes(localStorage.getItem('usuarioRol'))) {
-        caja.hidden = true;
+        boton.hidden = true;
         pasosDibujados = '';
         return;
     }
@@ -196,14 +201,29 @@ function dibujarPrimerosPasos(datos) {
     if (firma === pasosDibujados) return;
     pasosDibujados = firma;
 
-    const caja = document.getElementById('pasosInicio');
+    const boton = document.getElementById('fabInscripcion');
     const pendientes = datos.pendientes;
     const vacia = datos.integrantes === 0;
     // Sin enlace, solo el super administrador puede habilitarlo
     const esSuper = localStorage.getItem('usuarioRol') === 'superadmin';
     const puedeHabilitar = esSuper && !datos.token;
-    caja.hidden = !datos.token && !puedeHabilitar && pendientes.length === 0;
-    caja.classList.toggle('pasos-nuevos', vacia && !!datos.token);
+    const hayAlgo = !!datos.token || puedeHabilitar || pendientes.length > 0;
+    boton.hidden = !hayAlgo;
+    if (!hayAlgo) cerrarModal('modalInscripcion');
+    // Con la planilla vacía el botón lleva su texto, para que se note por dónde empezar
+    boton.classList.toggle('fab-nuevo', vacia && !!datos.token);
+    boton.classList.toggle('con-pendientes', pendientes.length > 0);
+    const contador = document.getElementById('fabContador');
+    contador.hidden = pendientes.length === 0;
+    contador.textContent = pendientes.length;
+    boton.setAttribute('aria-label', pendientes.length
+        ? `Inscripción de integrantes, ${pendientes.length} para aprobar`
+        : 'Inscripción de integrantes');
+    if (pendientesVistos !== null && pendientes.length > pendientesVistos
+        && !document.getElementById('modalInscripcion').classList.contains('show')) {
+        mostrarToast('Hay una inscripción nueva para aprobar', 'info');
+    }
+    pendientesVistos = pendientes.length;
 
     const titulo = vacia && !esSuper ? 'Primeros pasos' : 'Inscripción de integrantes';
     // Como puede cambiar de iglesia, al super administrador se le dice cuál es
