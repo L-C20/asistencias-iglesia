@@ -2865,6 +2865,26 @@ input::placeholder { color: var(--text-light); }
 
 .movimiento-fecha { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .tabla-movimientos td { font-size: var(--fs-sm); vertical-align: top; }
+.tabla-movimientos tbody[hidden] { display: none; }
+.tabla-datos.tabla-movimientos th { text-align: left !important; }
+
+/* Un día de movimientos: franja que se abre y se cierra, con una línea por movimiento */
+.dia-movimientos-cabecera { cursor: pointer; background: var(--gray-50, #f9fafb); }
+.dia-movimientos-cabecera:hover { background: var(--gray-100); }
+.dia-movimientos-cabecera td { padding: var(--sp-2) var(--sp-3); }
+.dia-movimientos-cabecera .seccion-rep-titulo { display: flex; align-items: center; gap: var(--sp-2); }
+.dia-movimientos.abierto .seccion-chevron { transform: rotate(90deg); }
+.dia-movimientos .movimiento-fila { display: none; }
+.dia-movimientos.abierto .movimiento-fila { display: table-row; }
+.tabla-movimientos .movimiento-fila td { padding: 6px var(--sp-3); line-height: 1.3; }
+.movimiento-quien b, .movimiento-que b { font-weight: 600; }
+.movimiento-quien span, .movimiento-que span { display: block; color: var(--text-3); font-size: var(--fs-xs); }
+@media (min-width: 768px) {
+    .movimiento-que span { display: inline; margin-left: var(--sp-2); font-size: var(--fs-sm); }
+    .movimiento-que span::before { content: '· '; }
+    .movimiento-quien span { display: inline; margin-left: var(--sp-2); font-size: var(--fs-sm); }
+    .movimiento-quien span::before { content: '· '; }
+}
 
 .paginacion-movimientos {
     display: flex;

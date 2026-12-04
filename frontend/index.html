@@ -661,20 +661,23 @@
                                 <input type="search" id="movimientosUsuario" placeholder="Buscar usuario" autocomplete="off" onchange="cargarMovimientos(1)">
                                 <button type="button" class="btn btn-secondary" onclick="cargarMovimientos(movimientosPagina)">Actualizar</button>
                             </div>
+                            <div class="lista-acciones" id="movimientosAcciones" hidden>
+                                <button type="button" class="link-limpiar" onclick="expandirDiasMovimientos(true)">Expandir todo</button>
+                                <span class="lista-acciones-sep">·</span>
+                                <button type="button" class="link-limpiar" onclick="expandirDiasMovimientos(false)">Colapsar todo</button>
+                            </div>
 
                             <div class="tabla-miembros">
                                 <table class="tabla-datos tabla-movimientos">
                                     <thead>
                                         <tr>
-                                            <th>Fecha y hora</th>
+                                            <th>Hora</th>
                                             <th>Usuario</th>
-                                            <th>Iglesia</th>
-                                            <th>Acción</th>
-                                            <th>Detalle</th>
+                                            <th>Movimiento</th>
                                         </tr>
                                     </thead>
                                     <tbody id="movimientosTableBody">
-                                        <tr><td colspan="5" class="tabla-vacia">Cargando movimientos…</td></tr>
+                                        <tr><td colspan="3" class="tabla-vacia">Cargando movimientos…</td></tr>
                                     </tbody>
                                 </table>
                             </div>
