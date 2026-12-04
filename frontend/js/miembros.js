@@ -335,7 +335,8 @@ async function eliminarMiembroConfirm(miembroId) {
     const nombre = fila ? fila.querySelector('.miembro-nombre').textContent : 'este integrante';
     const ok = await confirmar({
         titulo: 'Eliminar integrante',
-        mensaje: `¿Eliminar a ${nombre}?\n\nSe borra también toda su asistencia registrada. Esta acción no se puede deshacer.`,
+        mensaje: `¿Eliminar a ${nombre}?`,
+        detalle: '<p class="aviso-rojo">Se eliminará toda la asistencia registrada.<br>Esta acción no se puede deshacer.</p>',
         confirmar: 'Eliminar',
         peligroso: true
     });
