@@ -157,7 +157,7 @@ async function initializeDatabase() {
     await pool.query(`ALTER TABLE solicitudes ADD COLUMN IF NOT EXISTS reunion_id INTEGER REFERENCES reuniones_alta(id) ON DELETE SET NULL`);
 
     // Inscripciones de integrantes: quien recibe el enlace de su iglesia deja
-    // sus datos acá y pasan a la planilla cuando el encargado los aprueba.
+    // sus datos acá y pasan al registro cuando el encargado los aprueba.
     await pool.query(`
       CREATE TABLE IF NOT EXISTS inscripciones (
         id SERIAL PRIMARY KEY,

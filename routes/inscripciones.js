@@ -1,7 +1,7 @@
 // ===== INSCRIPCIÓN DE INTEGRANTES POR ENLACE =====
 // Cada iglesia tiene un enlace (lo genera el super administrador). Quien lo abre
 // deja su nombre, grupo y sección sin necesidad de cuenta; queda pendiente hasta
-// que el encargado de la iglesia lo aprueba y recién ahí entra a la planilla.
+// que el encargado de la iglesia lo aprueba y recién ahí entra al registro.
 
 const express = require('express');
 const QRCode = require('qrcode');
@@ -141,7 +141,7 @@ router.get('/qr', verifyToken, verificarAdmin, async (req, res) => {
   }
 });
 
-// Saca la inscripción de pendientes y la suma a la planilla. Va dentro de una
+// Saca la inscripción de pendientes y la suma al registro. Va dentro de una
 // transacción; devuelve null si ya no estaba (otro la resolvió antes).
 async function incorporar(client, id, iglesiaId) {
   const r = await client.query(
@@ -187,7 +187,7 @@ router.post('/aprobar-varias', verifyToken, verificarAdmin, async (req, res) => 
   }
 });
 
-// Pasa la inscripción a la planilla - POST /api/inscripciones/:id/aprobar
+// Pasa la inscripción al registro - POST /api/inscripciones/:id/aprobar
 router.post('/:id/aprobar', verifyToken, verificarAdmin, async (req, res) => {
   const client = await db.pool.connect();
   try {

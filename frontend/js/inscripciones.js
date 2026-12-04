@@ -1,6 +1,6 @@
 // ===== INSCRIPCIONES DE INTEGRANTES (administradores) =====
 // Quien abre el enlace de la iglesia queda acá como pendiente; el encargado lo
-// aprueba (pasa a la planilla) o lo rechaza.
+// aprueba (pasa al registro) o lo rechaza.
 
 let inscripcionesPendientes = [];
 let tokenInscripcion = null;
@@ -57,7 +57,7 @@ function renderizarInscripciones() {
     } else if (inscripcionesPendientes.length === 0) {
         ayuda.textContent = 'Comparta el enlace con los integrantes. Sus inscripciones aparecerán aquí para su aprobación.';
     } else {
-        ayuda.textContent = 'Al aprobar una inscripción, el integrante se incorpora a la planilla de asistencia.';
+        ayuda.textContent = 'Al aprobar una inscripción, el integrante se incorpora al registro de asistencia.';
     }
 
     tbody.innerHTML = inscripcionesPendientes.map(i => `
@@ -116,7 +116,7 @@ async function refrescarInscripciones() {
 }
 
 function aprobarInscripcion(id) {
-    resolverInscripcion(id, 'POST', '/aprobar', 'Integrante incorporado a la planilla');
+    resolverInscripcion(id, 'POST', '/aprobar', 'Integrante incorporado al registro');
 }
 
 async function rechazarInscripcion(id) {
@@ -211,7 +211,7 @@ function dibujarPrimerosPasos(datos) {
     const hayAlgo = !!datos.token || puedeHabilitar || pendientes.length > 0;
     boton.hidden = !hayAlgo;
     if (!hayAlgo) cerrarModal('modalInscripcion');
-    // Con la planilla vacía el botón lleva su texto, para que se note por dónde empezar
+    // Con el registro vacío el botón lleva su texto, para que se note por dónde empezar
     boton.classList.toggle('fab-nuevo', vacia && !!datos.token);
     boton.classList.toggle('con-pendientes', pendientes.length > 0);
     const contador = document.getElementById('fabContador');
@@ -236,7 +236,7 @@ function dibujarPrimerosPasos(datos) {
         texto.textContent = 'Para sumar integrantes a esta iglesia, compartí el enlace o mostrá el QR.';
     } else {
         texto.textContent = vacia
-            ? 'Para armar la planilla, compartí el enlace con los integrantes de tu iglesia o mostrales el QR. Cada uno carga sus datos y vos los aprobás acá.'
+            ? 'Para armar el registro, compartí el enlace con los integrantes de tu iglesia o mostrales el QR. Cada uno carga sus datos y vos los aprobás acá.'
             : 'Para sumar integrantes, compartí el enlace o mostrá el QR.';
     }
     texto.hidden = !datos.token && !puedeHabilitar;
@@ -245,7 +245,7 @@ function dibujarPrimerosPasos(datos) {
     document.getElementById('pasosEnlace').hidden = !datos.token;
     if (datos.token) {
         document.getElementById('pasosQrImagen').src = qrIglesia.imagen;
-        const mensaje = `Para anotarse en la planilla de asistencia de ${APP_CONFIG.nombre}, complete sus datos en este enlace: ${enlaceDeInscripcion(datos.token)}`;
+        const mensaje = `Para anotarse en el registro de asistencia de ${APP_CONFIG.nombre}, complete sus datos en este enlace: ${enlaceDeInscripcion(datos.token)}`;
         document.getElementById('pasosWhatsapp').href = `https://wa.me/?text=${encodeURIComponent(mensaje)}`;
     }
 
@@ -295,7 +295,7 @@ async function aprobarTodasInscripciones() {
     if (aprobandoTodas || ids.length === 0) return;
     const ok = await confirmar({
         titulo: 'Aprobar inscripciones',
-        mensaje: `Los ${ids.length} integrantes de la lista se van a sumar a la planilla. ¿Ya la revisaste?`,
+        mensaje: `Los ${ids.length} integrantes de la lista se van a sumar al registro. ¿Ya lo revisaste?`,
         confirmar: `Aprobar los ${ids.length}`
     });
     if (!ok) return;
@@ -322,7 +322,7 @@ function verQrIglesia() {
     if (!qrIglesia.token) return;
     document.getElementById('qrImagen').src = qrIglesia.imagen;
     document.getElementById('qrNombre').textContent = APP_CONFIG.nombre;
-    document.getElementById('qrInstruccion').textContent = 'Escanee el código con la cámara de su teléfono para anotarse en la planilla';
+    document.getElementById('qrInstruccion').textContent = 'Escanee el código con la cámara de su teléfono para anotarse en el registro';
     document.getElementById('qrEnlace').textContent = enlaceDeInscripcion(qrIglesia.token);
     document.getElementById('modalQr').classList.add('show');
 }
