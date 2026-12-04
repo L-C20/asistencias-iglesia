@@ -336,7 +336,7 @@ async function eliminarMiembroConfirm(miembroId) {
     const ok = await confirmar({
         titulo: 'Eliminar integrante',
         mensaje: `¿Eliminar a ${nombre}?`,
-        detalle: '<p class="aviso-rojo">Se eliminará toda la asistencia registrada.<br>Esta acción no se puede deshacer.</p>',
+        detalle: '<p class="aviso-rojo">Se eliminará toda la asistencia registrada de este integrante.<br>Esta acción no se puede deshacer.</p>',
         confirmar: 'Eliminar',
         peligroso: true
     });
