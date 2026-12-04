@@ -5,6 +5,9 @@ var grupoMiembros = 'orquesta';
 const ETIQUETA_RINDIO = { '2026': 'Rindió en 2026', '2025': 'Rindió en 2025', antes: 'Rindió en 2024 o antes', no: 'Todavía no rindió' };
 
 // Variables globales para editar
+// Versión corta para la tabla de reportes
+const ETIQUETA_RINDIO_CORTA = { '2026': '2026', '2025': '2025', antes: '2024 o antes', no: 'No rindió' };
+
 let miembroEnEdicion = null;
 
 // Qué secciones dejó abiertas el usuario; sobrevive a recargas de la lista

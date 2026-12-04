@@ -288,7 +288,7 @@ window.aplicarFiltrosDetalle = function() {
     datosReporte.forEach(d => {
         if (vistos.has(d.id)) return;
         vistos.add(d.id);
-        integrantes.push({ id: d.id, nombre: d.nombre, apellido: d.apellido, seccion: d.seccion });
+        integrantes.push({ id: d.id, nombre: d.nombre, apellido: d.apellido, seccion: d.seccion, rindio: d.rindio });
     });
 
     const registrosSemana = datosReporte.filter(i => i.fecha && fechasCulto.includes(i.fecha.split('T')[0]));

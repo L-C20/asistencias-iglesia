@@ -15,7 +15,7 @@ window.actualizarHeaderTabla = function() {
     const fechasCulto = window.obtenerFechasCultoDeSemana();
     const fechasConDatos = new Set((window.datosReporte || []).filter(d => d.fecha).map(d => d.fecha.split('T')[0]));
 
-    let html = `<tr><th>Nombre y Apellido</th><th>${grupoInfo(grupoReporte).categoria}</th>`;
+    let html = `<tr><th>Nombre y Apellido</th><th>${grupoInfo(grupoReporte).categoria}</th><th>Examen</th>`;
     const notasSemana = [];
 
     fechasCulto.forEach(fecha => {
@@ -140,7 +140,7 @@ window.generarTablaHorizontal = function({ filas, registros, integrantes, busque
 
         html += `<tbody class="seccion-rep ${abierta ? 'abierta' : ''}" data-instrumento="${escaparHtml(instrumento)}">`;
         html += `<tr class="seccion-rep-cabecera" onclick="toggleSeccionReporte(this.parentElement)">`;
-        html += `<td colspan="2"><div class="seccion-rep-titulo">
+        html += `<td colspan="3"><div class="seccion-rep-titulo">
                     <svg class="seccion-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
                     <span class="seccion-nombre">${escaparHtml(instrumento)}</span>
                     <span class="seccion-rep-n">${todos.length}</span>
@@ -155,6 +155,7 @@ window.generarTablaHorizontal = function({ filas, registros, integrantes, busque
             html += '<tr class="miembro-fila">';
             html += `<td class="celda-nombre">${nombreCompleto}</td>`;
             html += `<td class="celda-detalle">${escaparHtml(miembro.seccion) || '—'}</td>`;
+            html += `<td class="celda-examen">${ETIQUETA_RINDIO_CORTA[miembro.rindio] || '—'}</td>`;
             fechasCulto.forEach(fecha => {
                 const registro = registros.find(d => d.id == miembro.id && d.fecha.split('T')[0] === fecha);
                 const estado = estadoDe(registro);
@@ -170,7 +171,7 @@ window.generarTablaHorizontal = function({ filas, registros, integrantes, busque
 
     // Totales del evento completo, independientes de búsqueda y filtros
     html += '<tfoot><tr class="fila-total">';
-    html += `<td colspan="2"><div class="seccion-rep-titulo"><span class="seccion-nombre">Total</span><span class="seccion-rep-n">${integrantes.length}</span></div></td>`;
+    html += `<td colspan="3"><div class="seccion-rep-titulo"><span class="seccion-nombre">Total</span><span class="seccion-rep-n">${integrantes.length}</span></div></td>`;
     fechasCulto.forEach(fecha => {
         html += `<td class="celda-sub">${chipsSubtotal(contar(registros, fecha), integrantes.length)}</td>`;
     });

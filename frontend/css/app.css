@@ -1324,6 +1324,7 @@ input::placeholder { color: var(--text-light); }
 
 .celda-nombre { font-weight: 500; color: var(--text); }
 .celda-detalle { color: var(--text-2); }
+.celda-examen { color: var(--text-2); font-size: var(--fs-sm); white-space: nowrap; }
 
 .celda-acciones {
     text-align: right;

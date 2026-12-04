@@ -196,6 +196,7 @@ router.get('/evento/:grupo', verifyToken, async (req, res) => {
                 m.id,
                 m.nombre,
                 COALESCE(m.apellido, '') as apellido,
+                m.rindio,
                 COALESCE(CASE WHEN m.grupo = 'coro' THEN m.voz ELSE m.instrumento END, '') as seccion,
                 TO_CHAR(ra.fecha, 'YYYY-MM-DD') as fecha,
                 CASE
