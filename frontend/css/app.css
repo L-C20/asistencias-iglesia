@@ -3114,3 +3114,6 @@ input::placeholder { color: var(--text-light); }
 .tema-grupo .seccion-chevron { color: var(--brand-600); }
 .tema-grupo .barra-guardar .btn-success { background: var(--brand-600); }
 .tema-grupo .barra-guardar .btn-success:hover { background: var(--brand-700); }
+
+/* El monitor solo toma asistencia */
+body.rol-monitor .solo-admin { display: none !important; }

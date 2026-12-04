@@ -134,7 +134,7 @@ async function cargarMiembrosPorFiltro(grupo, filtro = '') {
                             <span><b>Teléfono</b> ${miembro.telefono ? escaparHtml(miembro.telefono) : '<em>sin cargar</em>'}</span>
                         </div>
                     </div>
-                    <div class="celda-acciones">
+                    <div class="celda-acciones solo-admin">
                         <button class="btn btn-sm btn-secondary" type="button" onclick="editarMiembroFunc(${miembro.id}); return false;" title="Editar">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path>

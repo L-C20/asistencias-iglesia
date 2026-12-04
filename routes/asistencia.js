@@ -1,7 +1,7 @@
 const express = require('express');
 const db = require('../database');
 const mov = require('../movimientos');
-const { verifyToken } = require('../middleware/auth');
+const { verifyToken, verificarAdmin } = require('../middleware/auth');
 const { grupoValidoEn, SELECT_IGLESIA, columnaSeccion, normalizarDni, normalizarTelefono, normalizarFechaNacimiento } = require('../config');
 const router = express.Router();
 
@@ -157,7 +157,7 @@ router.post('/registrar-lote', verifyToken, async (req, res) => {
 });
 
 // Eliminar un evento completo - DELETE /api/asistencia/evento/:grupo/:fecha/:tipoEvento
-router.delete('/evento/:grupo/:fecha/:tipoEvento', verifyToken, async (req, res) => {
+router.delete('/evento/:grupo/:fecha/:tipoEvento', verifyToken, verificarAdmin, async (req, res) => {
   try {
     const { grupo, fecha, tipoEvento } = req.params;
 
@@ -220,7 +220,7 @@ router.get('/:grupo/:fecha/:tipoEvento', verifyToken, async (req, res) => {
 });
 
 // Agregar nuevo miembro - POST /api/asistencia/miembro/nuevo
-router.post('/miembro/nuevo', verifyToken, async (req, res) => {
+router.post('/miembro/nuevo', verifyToken, verificarAdmin, async (req, res) => {
   try {
     const nombre = String(req.body.nombre || '').trim();
     const { grupo } = req.body;
@@ -276,7 +276,7 @@ router.get('/miembro/:id', verifyToken, async (req, res) => {
 });
 
 // Actualizar miembro - PUT /api/asistencia/miembro/:id
-router.put('/miembro/:id', verifyToken, async (req, res) => {
+router.put('/miembro/:id', verifyToken, verificarAdmin, async (req, res) => {
   try {
     const { id } = req.params;
     const nombre = String(req.body.nombre || '').trim();
@@ -315,7 +315,7 @@ router.put('/miembro/:id', verifyToken, async (req, res) => {
 });
 
 // Eliminar miembro (y su asistencia) - DELETE /api/asistencia/miembro/:id
-router.delete('/miembro/:id', verifyToken, async (req, res) => {
+router.delete('/miembro/:id', verifyToken, verificarAdmin, async (req, res) => {
   try {
     const { id } = req.params;
 

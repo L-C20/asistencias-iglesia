@@ -58,6 +58,9 @@ function initApp() {
         poner('menuUsuarioInicial', nombreMenu.charAt(0).toUpperCase());
         poner('menuUsuarioRol', ROLES[usuarioRol] || '');
 
+        // El monitor solo toma asistencia: se ocultan altas, bajas y ediciones
+        document.body.classList.toggle('rol-monitor', !['admin', 'superadmin'].includes(usuarioRol));
+
         // Ocultar Configuración si NO es admin
         const configTab = document.querySelector('.sidebar-menu-item[data-tab="configuracion"]');
         if (configTab) {
