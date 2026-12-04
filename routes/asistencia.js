@@ -245,7 +245,7 @@ router.post('/miembro/nuevo', verifyToken, verificarAdmin, async (req, res) => {
       `INSERT INTO miembros (nombre, grupo, ${columnaSeccion(grupo)}, iglesia_id, dni, fecha_nacimiento, telefono, rindio)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
        RETURNING id, nombre, grupo, $3::text AS seccion`,
-      [nombre, grupo, seccion, req.user.iglesia_id, personales.dni, personales.fecha, personales.telefono, personales.rindio]
+      [nombre, grupo, seccion, req.user.iglesia_id, personales.dni, personales.fecha, personales.telefono, grupo === 'orquesta' ? personales.rindio : null]
     );
 
     await mov.registrar({ quien: req.user, iglesiaId: req.user.iglesia_id, categoria: 'integrantes', accion: 'Agregó un integrante', detalle: `${nombre} · ${await mov.nombreGrupo(grupo)}${seccion ? ' · ' + seccion : ''}` });
@@ -300,7 +300,7 @@ router.put('/miembro/:id', verifyToken, verificarAdmin, async (req, res) => {
 
     const result = await db.query(
       `UPDATE miembros SET nombre = $1, ${columnaSeccion(actual.rows[0].grupo)} = $2,
-         dni = $5, fecha_nacimiento = $6, telefono = $7, rindio = $8
+         dni = $5, fecha_nacimiento = $6, telefono = $7, rindio = CASE WHEN grupo = 'orquesta' THEN $8 ELSE NULL END
        WHERE id = $3 AND iglesia_id = $4
        RETURNING id, nombre, grupo, $2::text AS seccion`,
       [nombre, seccion, id, req.user.iglesia_id, personales.dni, personales.fecha, personales.telefono, personales.rindio]

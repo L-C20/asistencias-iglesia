@@ -68,7 +68,9 @@ router.post('/formulario/:token', async (req, res) => {
     if (!dni) return res.status(400).json({ error: 'Indique su documento de identidad (entre 6 y 9 dígitos, sin puntos)' });
     if (!telefono) return res.status(400).json({ error: 'Indique un número de teléfono válido (al menos 8 dígitos)' });
     if (!fechaNacimiento) return res.status(400).json({ error: 'Indique una fecha de nacimiento válida' });
-    if (!rindio) return res.status(400).json({ error: 'Indique si rindió examen y en qué año' });
+    // El examen de ingreso se pregunta solo a la orquesta
+    const pideExamen = grupo.id === 'orquesta';
+    if (pideExamen && !rindio) return res.status(400).json({ error: 'Indique si rindió examen y en qué año' });
 
     const repetido = await db.query(
       `SELECT 1 FROM miembros WHERE iglesia_id = $1 AND grupo = $2 AND activo = true AND LOWER(nombre) = LOWER($3)
@@ -91,7 +93,7 @@ router.post('/formulario/:token', async (req, res) => {
 
     await db.query(
       'INSERT INTO inscripciones (iglesia_id, nombre, grupo, seccion, dni, telefono, fecha_nacimiento, rindio) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)',
-      [fila.id, nombre, grupo.id, seccion || null, dni, telefono, fechaNacimiento, rindio]
+      [fila.id, nombre, grupo.id, seccion || null, dni, telefono, fechaNacimiento, pideExamen ? rindio : null]
     );
     console.log(`🙋 Inscripción: ${nombre} (${grupo.nombre}) en ${fila.nombre}`);
     await mov.registrar({ quien: 'Inscripción por enlace', iglesiaId: fila.id, categoria: 'inscripciones', accion: 'Recibió una inscripción', detalle: `${nombre} · ${grupo.nombre}${seccion ? ' · ' + seccion : ''}` });

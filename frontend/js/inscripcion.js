@@ -37,6 +37,12 @@ function cargarSecciones() {
     select.closest('.form-group').hidden = !tieneSecciones;
     select.required = tieneSecciones;
     el('etiquetaSeccion').textContent = grupo.categoria;
+    // El examen de ingreso se pregunta solo a la orquesta
+    const esOrquesta = grupo.id === 'orquesta';
+    el('bloqueRindio').hidden = !esOrquesta;
+    el('inscripcionRindio').required = esOrquesta;
+    if (!esOrquesta) el('bloqueRindioMes').hidden = true;
+    else el('bloqueRindioMes').hidden = el('inscripcionRindio').value !== 'si';
     select.innerHTML = '';
     select.add(new Option('Seleccione…', ''));
     grupo.secciones.forEach(s => select.add(new Option(s, s)));
@@ -84,7 +90,7 @@ async function enviarInscripcion(evento) {
         dni: el('inscripcionDni').value.replace(/[.\s-]/g, ''),
         telefono: el('inscripcionTelefono').value.trim(),
         fecha_nacimiento: el('inscripcionNacimiento').value,
-        rindio: el('inscripcionRindio').value === 'si' ? el('inscripcionRindioMes').value : el('inscripcionRindio').value
+        rindio: grupo.id !== 'orquesta' ? '' : el('inscripcionRindio').value === 'si' ? el('inscripcionRindioMes').value : el('inscripcionRindio').value
     };
 
     if (datos.nombre.split(/\s+/).length < 2) return mostrarError('Indique su nombre y apellido');
@@ -93,8 +99,8 @@ async function enviarInscripcion(evento) {
     if (!/^\d{6,9}$/.test(datos.dni)) return mostrarError('Indique su documento de identidad (entre 6 y 9 dígitos, sin puntos)');
     if (!/^[\d\s+()-]+$/.test(datos.telefono) || datos.telefono.replace(/\D/g, '').length < 8) return mostrarError('Indique su número de teléfono (al menos 8 dígitos)');
     if (!datos.fecha_nacimiento) return mostrarError('Indique su fecha de nacimiento');
-    if (!datos.rindio) return mostrarError(el('inscripcionRindio').value === 'si' ? 'Indique el mes y el año en que rindió' : 'Indique si rindió el examen de ingreso');
-    if (datos.rindio !== 'no' && datos.rindio > new Date().toISOString().slice(0, 7)) return mostrarError('El mes en que rindió no puede ser futuro');
+    if (grupo.id === 'orquesta' && !datos.rindio) return mostrarError(el('inscripcionRindio').value === 'si' ? 'Indique el mes y el año en que rindió' : 'Indique si rindió el examen de ingreso');
+    if (datos.rindio && datos.rindio !== 'no' && datos.rindio > new Date().toISOString().slice(0, 7)) return mostrarError('El mes en que rindió no puede ser futuro');
     if (datos.fecha_nacimiento > new Date().toISOString().slice(0, 10)) return mostrarError('La fecha de nacimiento no puede ser futura');
 
     const boton = el('inscripcionEnviar');

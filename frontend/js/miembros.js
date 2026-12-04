@@ -212,6 +212,9 @@ async function cargarMiembrosPorFiltro(grupo, filtro = '') {
 // Etiqueta y opciones del select según el grupo: instrumentos o cuerdas
 function armarSelectSeccion(grupo, seleccionada = '') {
     const info = grupoInfo(grupo);
+    // El examen de ingreso se pregunta solo a la orquesta
+    document.getElementById('bloqueRindio').hidden = grupo !== 'orquesta';
+    if (grupo !== 'orquesta') cargarRindioEnFormulario('');
     const label = document.getElementById('labelSeccion');
     if (label) label.textContent = `${info.categoria}:`;
 
