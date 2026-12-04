@@ -122,6 +122,13 @@ function normalizarDni(valor) {
   return /^\d{6,9}$/.test(digitos) ? digitos : null;
 }
 
+// Teléfono con 8 a 15 dígitos; admite +, espacios, guiones y paréntesis. null si no sirve
+function normalizarTelefono(valor) {
+  const texto = String(valor ?? '').trim();
+  const digitos = texto.replace(/\D/g, '');
+  return /^[\d\s+()-]+$/.test(texto) && digitos.length >= 8 && digitos.length <= 15 ? texto.slice(0, 30) : null;
+}
+
 // "YYYY-MM-DD" real, no futura y no anterior a 1900; null si no sirve
 function normalizarFechaNacimiento(valor) {
   const texto = String(valor ?? '').trim();
@@ -133,6 +140,6 @@ function normalizarFechaNacimiento(valor) {
 }
 
 module.exports = {
-  ministeriosSQL, SELECT_IGLESIA, colorDeMinisterio, COLOR_ALABANZA, normalizarDni, normalizarFechaNacimiento, nuevoCodigo, GRUPOS_DISPONIBLES, normalizarGrupos, configDeIglesia, grupoValidoEn, columnaSeccion,
+  ministeriosSQL, SELECT_IGLESIA, colorDeMinisterio, COLOR_ALABANZA, normalizarDni, normalizarTelefono, normalizarFechaNacimiento, nuevoCodigo, GRUPOS_DISPONIBLES, normalizarGrupos, configDeIglesia, grupoValidoEn, columnaSeccion,
   DIAS_CULTO_POR_DEFECTO, NOMBRES_DIA, normalizarDiasCulto
 };

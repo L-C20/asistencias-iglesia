@@ -82,6 +82,7 @@ async function enviarInscripcion(evento) {
         grupo: grupo && grupo.id,
         seccion: el('inscripcionSeccion').value,
         dni: el('inscripcionDni').value.replace(/[.\s-]/g, ''),
+        telefono: el('inscripcionTelefono').value.trim(),
         fecha_nacimiento: el('inscripcionNacimiento').value
     };
 
@@ -89,6 +90,7 @@ async function enviarInscripcion(evento) {
     if (grupo.secciones.length && !datos.seccion) return mostrarError(`Seleccione su ${grupo.categoria.toLowerCase()}`);
 
     if (!/^\d{6,9}$/.test(datos.dni)) return mostrarError('Indique su documento de identidad (entre 6 y 9 dígitos, sin puntos)');
+    if (!/^[\d\s+()-]+$/.test(datos.telefono) || datos.telefono.replace(/\D/g, '').length < 8) return mostrarError('Indique su número de teléfono (al menos 8 dígitos)');
     if (!datos.fecha_nacimiento) return mostrarError('Indique su fecha de nacimiento');
     if (datos.fecha_nacimiento > new Date().toISOString().slice(0, 10)) return mostrarError('La fecha de nacimiento no puede ser futura');
 

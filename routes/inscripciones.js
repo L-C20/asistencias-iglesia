@@ -8,7 +8,7 @@ const QRCode = require('qrcode');
 const db = require('../database');
 const mov = require('../movimientos');
 const { verifyToken, verificarAdmin } = require('../middleware/auth');
-const { configDeIglesia, SELECT_IGLESIA, columnaSeccion, normalizarDni, normalizarFechaNacimiento } = require('../config');
+const { configDeIglesia, SELECT_IGLESIA, columnaSeccion, normalizarDni, normalizarTelefono, normalizarFechaNacimiento } = require('../config');
 const router = express.Router();
 
 // Tope de pendientes por iglesia, para que un enlace filtrado no llene la tabla
@@ -57,6 +57,7 @@ router.post('/formulario/:token', async (req, res) => {
     const seccion = grupo && grupo.secciones.find(s => s === req.body.seccion);
 
     const dni = normalizarDni(req.body.dni);
+    const telefono = normalizarTelefono(req.body.telefono);
     const fechaNacimiento = normalizarFechaNacimiento(req.body.fecha_nacimiento);
 
     if (nombre.split(' ').length < 2) return res.status(400).json({ error: 'Indique su nombre y apellido' });
@@ -64,6 +65,7 @@ router.post('/formulario/:token', async (req, res) => {
     // Un ministerio sin subgrupos no pide nada más
     if (grupo.secciones.length && !seccion) return res.status(400).json({ error: `Seleccione su ${grupo.categoria.toLowerCase()}` });
     if (!dni) return res.status(400).json({ error: 'Indique su documento de identidad (entre 6 y 9 dígitos, sin puntos)' });
+    if (!telefono) return res.status(400).json({ error: 'Indique un número de teléfono válido (al menos 8 dígitos)' });
     if (!fechaNacimiento) return res.status(400).json({ error: 'Indique una fecha de nacimiento válida' });
 
     const repetido = await db.query(
@@ -86,8 +88,8 @@ router.post('/formulario/:token', async (req, res) => {
     }
 
     await db.query(
-      'INSERT INTO inscripciones (iglesia_id, nombre, grupo, seccion, dni, fecha_nacimiento) VALUES ($1, $2, $3, $4, $5, $6)',
-      [fila.id, nombre, grupo.id, seccion || null, dni, fechaNacimiento]
+      'INSERT INTO inscripciones (iglesia_id, nombre, grupo, seccion, dni, telefono, fecha_nacimiento) VALUES ($1, $2, $3, $4, $5, $6, $7)',
+      [fila.id, nombre, grupo.id, seccion || null, dni, telefono, fechaNacimiento]
     );
     console.log(`🙋 Inscripción: ${nombre} (${grupo.nombre}) en ${fila.nombre}`);
     await mov.registrar({ quien: 'Inscripción por enlace', iglesiaId: fila.id, categoria: 'inscripciones', accion: 'Recibió una inscripción', detalle: `${nombre} · ${grupo.nombre}${seccion ? ' · ' + seccion : ''}` });
@@ -105,7 +107,7 @@ router.get('/', verifyToken, verificarAdmin, async (req, res) => {
   try {
     const [pendientes, iglesia, integrantes] = await Promise.all([
       db.query(
-        `SELECT id, nombre, grupo, seccion, dni, TO_CHAR(fecha_nacimiento, 'YYYY-MM-DD') AS fecha_nacimiento, fecha_creacion FROM inscripciones
+        `SELECT id, nombre, grupo, seccion, dni, telefono, TO_CHAR(fecha_nacimiento, 'YYYY-MM-DD') AS fecha_nacimiento, fecha_creacion FROM inscripciones
          WHERE iglesia_id = $1 ORDER BY fecha_creacion`,
         [req.user.iglesia_id]
       ),
@@ -143,15 +145,15 @@ router.get('/qr', verifyToken, verificarAdmin, async (req, res) => {
 // transacción; devuelve null si ya no estaba (otro la resolvió antes).
 async function incorporar(client, id, iglesiaId) {
   const r = await client.query(
-    'DELETE FROM inscripciones WHERE id = $1 AND iglesia_id = $2 RETURNING nombre, grupo, seccion, dni, fecha_nacimiento::text AS fecha_nacimiento',
+    'DELETE FROM inscripciones WHERE id = $1 AND iglesia_id = $2 RETURNING nombre, grupo, seccion, dni, telefono, fecha_nacimiento::text AS fecha_nacimiento',
     [id, iglesiaId]
   );
   if (r.rows.length === 0) return null;
-  const { nombre, grupo, seccion, dni, fecha_nacimiento } = r.rows[0];
+  const { nombre, grupo, seccion, dni, telefono, fecha_nacimiento } = r.rows[0];
   const miembro = await client.query(
-    `INSERT INTO miembros (nombre, grupo, ${columnaSeccion(grupo)}, iglesia_id, dni, fecha_nacimiento)
-     VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, nombre, grupo`,
-    [nombre, grupo, seccion, iglesiaId, dni, fecha_nacimiento]
+    `INSERT INTO miembros (nombre, grupo, ${columnaSeccion(grupo)}, iglesia_id, dni, telefono, fecha_nacimiento)
+     VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id, nombre, grupo`,
+    [nombre, grupo, seccion, iglesiaId, dni, telefono, fecha_nacimiento]
   );
   return { miembro: miembro.rows[0], seccion };
 }
