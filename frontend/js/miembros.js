@@ -305,13 +305,17 @@ async function guardarNuevoMiembro(e) {
         return;
     }
 
-    // Todos los datos son obligatorios, menos el teléfono
+    // Todos los datos son obligatorios
     if (!/^\d{6,9}$/.test(dni.replace(/[.\s-]/g, ''))) {
         mostrarError('Indicá el DNI (entre 6 y 9 dígitos, sin puntos)');
         return;
     }
     if (!fecha_nacimiento) {
         mostrarError('Indicá la fecha de nacimiento');
+        return;
+    }
+    if (!/^[\d\s+()-]+$/.test(telefono) || telefono.replace(/\D/g, '').length < 8) {
+        mostrarError('Indicá el teléfono (al menos 8 dígitos)');
         return;
     }
     if ((miembroEnEdicion ? miembroEnEdicion.grupo : grupoMiembros) === 'orquesta' && !rindio) {

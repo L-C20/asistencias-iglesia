@@ -240,9 +240,10 @@ router.post('/miembro/nuevo', verifyToken, verificarAdmin, async (req, res) => {
 
     const personales = datosPersonales(req.body);
     if (personales.error) return res.status(400).json({ error: personales.error });
-    // Todos los datos son obligatorios, menos el teléfono
+    // Todos los datos son obligatorios
     if (!personales.dni) return res.status(400).json({ error: 'Indique el DNI' });
     if (!personales.fecha) return res.status(400).json({ error: 'Indique la fecha de nacimiento' });
+    if (!personales.telefono) return res.status(400).json({ error: 'Indique el teléfono' });
     if (grupo === 'orquesta' && !personales.rindio) return res.status(400).json({ error: 'Indique si rindió el examen de ingreso' });
 
     const result = await db.query(
