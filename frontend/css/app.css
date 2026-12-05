@@ -3138,3 +3138,24 @@ input::placeholder { color: var(--text-light); }
 
 /* El monitor solo toma asistencia */
 body.rol-monitor .solo-admin { display: none !important; }
+
+/* Descargar la asistencia de un solo integrante, desde su fila en Reportes */
+.nombre-con-descarga { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+.nombre-texto { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.btn-descargar-integrante {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--r-full);
+    background: transparent;
+    color: var(--text-3);
+    cursor: pointer;
+}
+.btn-descargar-integrante svg { width: 16px; height: 16px; }
+.btn-descargar-integrante:hover { background: var(--gray-100); color: var(--brand-700); }
+.btn-descargar-integrante:focus-visible { outline: 2px solid var(--brand-600); }

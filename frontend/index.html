@@ -898,6 +898,21 @@
         </div>
     </div>
 
+    <!-- DESCARGA DE UN SOLO INTEGRANTE (desde Reportes) -->
+    <div id="modalDescargaIntegrante" class="modal">
+        <div class="modal-content modal-inscripcion">
+            <div class="modal-header">
+                <span>Descargar asistencia</span>
+                <button class="modal-close" onclick="cerrarModal('modalDescargaIntegrante')" aria-label="Cerrar">&times;</button>
+            </div>
+            <p class="pasos-texto"><b id="descargaIntegranteNombre"></b><br>Semana que se está viendo, solo este integrante.</p>
+            <div class="pasos-botones">
+                <button type="button" class="btn btn-primary" onclick="descargarReporte('xlsx', descargaIntegrante)">Descargar Excel</button>
+                <button type="button" class="btn btn-secondary" onclick="descargarReporte('pdf', descargaIntegrante)">Descargar PDF</button>
+            </div>
+        </div>
+    </div>
+
     <!-- INSCRIPCIÓN DE INTEGRANTES: QR, enlace y solicitudes por aprobar; la arma inscripciones.js -->
     <div id="modalInscripcion" class="modal">
         <div class="modal-content modal-inscripcion">

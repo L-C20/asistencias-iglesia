@@ -218,16 +218,24 @@ window.editarAsistenciaFecha = function(fecha) {
 // ===== DESCARGAR EXCEL / PDF DE LA SEMANA MOSTRADA =====
 let descargando = false;
 
-window.descargarReporte = async function(formato) {
+// Descarga de un solo integrante: la ventana se abre desde el ícono de su fila
+let descargaIntegrante = null;
+window.abrirDescargaIntegrante = function(boton) {
+    descargaIntegrante = boton.dataset.id;
+    document.getElementById('descargaIntegranteNombre').textContent = boton.dataset.nombre;
+    document.getElementById('modalDescargaIntegrante').classList.add('show');
+};
+
+window.descargarReporte = async function(formato, miembroId = null) {
     if (descargando) return;
     const fechas = window.obtenerFechasCultoDeSemana();
-    const botones = document.querySelectorAll('.descargas .btn');
+    const botones = document.querySelectorAll('.descargas .btn, #modalDescargaIntegrante .btn');
     descargando = true;
     botones.forEach(b => { b.disabled = true; });
 
     try {
         const token = localStorage.getItem('token');
-        const url = `/api/exportar/${grupoReporte}?tipo_evento=${tipoEventoActual}&fechas=${fechas.join(',')}&formato=${formato}${paramIglesia()}`;
+        const url = `/api/exportar/${grupoReporte}?tipo_evento=${tipoEventoActual}&fechas=${fechas.join(',')}&formato=${formato}${miembroId ? `&miembro=${encodeURIComponent(miembroId)}` : ''}${paramIglesia()}`;
         const r = await fetch(url, { headers: { 'Authorization': `Bearer ${token}` } });
         if (!r.ok) {
             const data = await r.json().catch(() => ({}));
@@ -245,6 +253,7 @@ window.descargarReporte = async function(formato) {
         enlace.click();
         enlace.remove();
         setTimeout(() => URL.revokeObjectURL(enlace.href), 10000);
+        if (miembroId) cerrarModal('modalDescargaIntegrante');
         mostrarToast(`${formato === 'pdf' ? 'PDF' : 'Excel'} descargado`, 'success');
     } catch (e) {
         console.error('❌ Error descargando:', e);

@@ -29,7 +29,7 @@ function estadoDe(r) {
 }
 
 // Arma la estructura común a los dos formatos
-async function armarDatos(iglesiaId, grupo, tipoEvento, fechas) {
+async function armarDatos(iglesiaId, grupo, tipoEvento, fechas, soloMiembro = null) {
   const iglesia = await db.query(`${SELECT_IGLESIA} WHERE ig.id = $1`, [iglesiaId]);
   if (iglesia.rows.length === 0) throw new Error('Iglesia no encontrada');
   const cfg = configDeIglesia(iglesia.rows[0]);
@@ -39,9 +39,16 @@ async function armarDatos(iglesiaId, grupo, tipoEvento, fechas) {
   const miembros = (await db.query(
     `SELECT m.id, m.nombre, CASE WHEN m.grupo = 'coro' THEN m.voz ELSE m.instrumento END AS seccion,
        m.dni, m.rindio, TO_CHAR(m.fecha_nacimiento, 'DD/MM/YYYY') AS nacimiento
-     FROM miembros m WHERE m.iglesia_id = $1 AND m.grupo = $2 AND m.activo = true ORDER BY m.nombre`,
-    [iglesiaId, grupo]
+     FROM miembros m WHERE m.iglesia_id = $1 AND m.grupo = $2 AND m.activo = true
+       AND ($3::int IS NULL OR m.id = $3)
+     ORDER BY m.nombre`,
+    [iglesiaId, grupo, soloMiembro]
   )).rows;
+  if (soloMiembro && miembros.length === 0) {
+    const e = new Error('Integrante no encontrado');
+    e.status = 404;
+    throw e;
+  }
 
   const registros = (await db.query(
     `SELECT ra.miembro_id, TO_CHAR(ra.fecha, 'YYYY-MM-DD') AS fecha, ra.presente, ra.justificado
@@ -94,6 +101,7 @@ async function armarDatos(iglesiaId, grupo, tipoEvento, fechas) {
     iglesia: cfg.nombre,
     grupo: infoGrupo,
     tipoEvento: NOMBRES_EVENTO[tipoEvento] || tipoEvento,
+    soloNombre: soloMiembro ? miembros[0].nombre : null,
     fechas,
     miembros,
     secciones,
@@ -127,7 +135,8 @@ function textoSubtotal(c) {
 function nombreArchivo(datos, ext) {
   const limpio = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const rango = datos.fechas.length > 1 ? `${datos.fechas[0]}-al-${datos.fechas[datos.fechas.length - 1]}` : datos.fechas[0];
-  return `asistencia-${limpio(datos.iglesia)}-${limpio(datos.grupo.nombre)}-${limpio(datos.tipoEvento)}-${rango}.${ext}`;
+  const quien = datos.soloNombre ? `-${limpio(datos.soloNombre)}` : '';
+  return `asistencia-${limpio(datos.iglesia)}-${limpio(datos.grupo.nombre)}-${limpio(datos.tipoEvento)}${quien}-${rango}.${ext}`;
 }
 
 // ===== EXCEL =====
@@ -148,7 +157,7 @@ async function generarExcel(datos, res) {
 
   // Título
   ws.mergeCells(1, 1, 1, nCols);
-  ws.getCell(1, 1).value = `${datos.iglesia} · ${datos.grupo.nombre} · ${datos.tipoEvento}`;
+  ws.getCell(1, 1).value = `${datos.iglesia} · ${datos.grupo.nombre} · ${datos.tipoEvento}${datos.soloNombre ? ' · ' + datos.soloNombre : ''}`;
   ws.getCell(1, 1).font = { bold: true, size: 14 };
   ws.mergeCells(2, 1, 2, nCols);
   ws.getCell(2, 1).value = datos.fechas.length > 1
@@ -248,7 +257,7 @@ function generarPdf(datos, res) {
   const cabeceraPagina = () => {
     y = doc.page.margins.top;
     doc.font('Helvetica-Bold').fontSize(14).fillColor(COLOR.texto)
-      .text(`${datos.iglesia} · ${datos.grupo.nombre} · ${datos.tipoEvento}`, x0, y);
+      .text(`${datos.iglesia} · ${datos.grupo.nombre} · ${datos.tipoEvento}${datos.soloNombre ? ' · ' + datos.soloNombre : ''}`, x0, y);
     y += 18;
     doc.font('Helvetica').fontSize(9).fillColor(COLOR.gris).text(
       datos.fechas.length > 1
@@ -356,8 +365,12 @@ router.get('/:grupo', verifyToken, async (req, res) => {
     if (!NOMBRES_EVENTO[tipoEvento]) return res.status(400).json({ error: 'tipo_evento inválido' });
     if (fechas.length === 0) return res.status(400).json({ error: 'Indicá al menos una fecha' });
 
+    // Con ?miembro=ID se descarga solo la asistencia de ese integrante
+    const soloMiembro = req.query.miembro ? Number(req.query.miembro) : null;
+    if (req.query.miembro && !Number.isInteger(soloMiembro)) return res.status(400).json({ error: 'Integrante inválido' });
+
     // Con permiso se puede exportar el reporte de otra iglesia (solo lectura)
-    const datos = await armarDatos(await iglesiaConsultada(req), grupo, tipoEvento, fechas);
+    const datos = await armarDatos(await iglesiaConsultada(req), grupo, tipoEvento, fechas, soloMiembro);
     if (formato === 'pdf') return generarPdf(datos, res);
     await generarExcel(datos, res);
   } catch (error) {

@@ -155,7 +155,9 @@ window.generarTablaHorizontal = function({ filas, registros, integrantes, busque
         visibles.forEach(miembro => {
             const nombreCompleto = `${miembro.nombre}${miembro.apellido ? ' ' + miembro.apellido : ''}`;
             html += '<tr class="miembro-fila">';
-            html += `<td class="celda-nombre">${nombreCompleto}</td>`;
+            html += `<td class="celda-nombre"><span class="nombre-con-descarga"><span class="nombre-texto">${escaparHtml(nombreCompleto)}</span><button type="button" class="btn-descargar-integrante" data-id="${miembro.id}" data-nombre="${escaparHtml(nombreCompleto)}" onclick="abrirDescargaIntegrante(this)" title="Descargar la asistencia de este integrante" aria-label="Descargar la asistencia de ${escaparHtml(nombreCompleto)}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+            </button></span></td>`;
             html += `<td class="celda-detalle">${escaparHtml(miembro.seccion) || '—'}</td>`;
             if (grupoReporte === 'orquesta') html += `<td class="celda-examen">${textoRindio(miembro.rindio, true) || '—'}</td>`;
             fechasCulto.forEach(fecha => {
