@@ -3159,3 +3159,20 @@ body.rol-monitor .solo-admin { display: none !important; }
 .btn-descargar-integrante svg { width: 16px; height: 16px; }
 .btn-descargar-integrante:hover { background: var(--gray-100); color: var(--brand-700); }
 .btn-descargar-integrante:focus-visible { outline: 2px solid var(--brand-600); }
+
+/* Ventana de descarga de un solo integrante: con aire entre el título, el nombre y los botones */
+.descarga-integrante { padding: var(--sp-6, 24px); }
+.descarga-integrante .modal-header { margin-bottom: var(--sp-5, 20px); }
+.descarga-integrante-quien {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-1, 4px);
+    margin-bottom: var(--sp-6, 24px);
+    padding: var(--sp-3, 12px) var(--sp-4, 16px);
+    border-radius: var(--r-md, 10px);
+    background: var(--gray-50, #f9fafb);
+}
+.descarga-integrante-quien b { font-size: var(--fs-md, 1rem); }
+.descarga-integrante-quien span { font-size: var(--fs-sm); color: var(--text-2); line-height: 1.4; }
+.descarga-integrante-botones { display: flex; flex-direction: column; gap: var(--sp-3, 12px); }
+.descarga-integrante-botones .btn { width: 100%; min-height: 46px; justify-content: center; }

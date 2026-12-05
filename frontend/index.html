@@ -900,13 +900,16 @@
 
     <!-- DESCARGA DE UN SOLO INTEGRANTE (desde Reportes) -->
     <div id="modalDescargaIntegrante" class="modal">
-        <div class="modal-content modal-inscripcion">
+        <div class="modal-content modal-inscripcion descarga-integrante">
             <div class="modal-header">
                 <span>Descargar asistencia</span>
                 <button class="modal-close" onclick="cerrarModal('modalDescargaIntegrante')" aria-label="Cerrar">&times;</button>
             </div>
-            <p class="pasos-texto"><b id="descargaIntegranteNombre"></b><br>Semana que se está viendo, solo este integrante.</p>
-            <div class="pasos-botones">
+            <div class="descarga-integrante-quien">
+                <b id="descargaIntegranteNombre"></b>
+                <span>Semana que se está viendo, solo este integrante.</span>
+            </div>
+            <div class="descarga-integrante-botones">
                 <button type="button" class="btn btn-primary" onclick="descargarReporte('xlsx', descargaIntegrante)">Descargar Excel</button>
                 <button type="button" class="btn btn-secondary" onclick="descargarReporte('pdf', descargaIntegrante)">Descargar PDF</button>
             </div>
