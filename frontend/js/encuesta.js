@@ -204,9 +204,14 @@ async function enviarEncuesta(evento) {
     };
 
     if (!datos.solicitante) return mostrarError('Indique su apellido y nombre');
+    if (!datos.dni) return mostrarError('Indique su documento de identidad');
+    if (!datos.telefono) return mostrarError('Indique su teléfono de contacto');
     if (!datos.iglesia_nombre) return mostrarError('Indique el nombre de la iglesia');
+    if (!datos.departamento) return mostrarError('Indique el departamento');
+    if (!datos.anciano) return mostrarError('Indique el anciano que autoriza');
     if (datos.grupos.length === 0) return mostrarError('Indique si la iglesia tiene orquesta, coro o ambos');
     if (datos.dias_culto.length === 0) return mostrarError('Señale los días en que la iglesia celebra culto');
+    if (datos.dias_ensayo.length === 0) return mostrarError('Señale los días en que la iglesia ensaya');
     if (datos.usuario.length < 3) return mostrarError('Elija un usuario de 3 caracteres o más');
     if (datos.password.length < 6) return mostrarError('La contraseña debe tener al menos 6 caracteres');
     if (datos.password !== el('password2').value) return mostrarError('Las contraseñas no coinciden');

@@ -647,8 +647,11 @@ async function guardarIglesia(e) {
     };
 
     if (!datos.nombre) { mostrarToast('Poné el nombre de la iglesia', 'error'); return; }
+    if (!datos.departamento) { mostrarToast('Poné el departamento', 'error'); return; }
+    if (!datos.anciano) { mostrarToast('Poné el anciano a cargo', 'error'); return; }
     if (grupos.length === 0) { mostrarToast('Elegí al menos un grupo: orquesta o coro', 'error'); return; }
     if (dias.length === 0) { mostrarToast('Elegí al menos un día de culto', 'error'); return; }
+    if (diasEnsayo.length === 0) { mostrarToast('Elegí al menos un día de ensayo', 'error'); return; }
 
     if (id) {
         datos.activa = document.getElementById('iglesiaActiva').checked;

@@ -71,9 +71,14 @@ function leerFormulario(body) {
   };
 
   if (!datos.solicitante) return { error: 'Indique su apellido y nombre' };
+  if (!datos.dni) return { error: 'Indique su documento de identidad' };
+  if (!datos.telefono) return { error: 'Indique su teléfono de contacto' };
   if (!datos.iglesiaNombre) return { error: 'Indique el nombre de la iglesia' };
+  if (!datos.departamento) return { error: 'Indique el departamento' };
+  if (!datos.anciano) return { error: 'Indique el anciano que autoriza' };
   if (datos.grupos.length === 0) return { error: 'Indique si la iglesia tiene orquesta, coro o ambos' };
   if (datos.dias.length === 0) return { error: 'Señale los días en que la iglesia celebra culto' };
+  if (datos.diasEnsayo.length === 0) return { error: 'Señale los días en que la iglesia ensaya' };
   if (datos.usuario.length < 3 || datos.usuario.length > 50) return { error: 'El usuario debe tener entre 3 y 50 caracteres' };
   if (datos.password.length < LARGO_MINIMO_PASSWORD) return { error: `La contraseña debe tener al menos ${LARGO_MINIMO_PASSWORD} caracteres` };
   if (datos.password.length > LARGO_MAXIMO_PASSWORD) return { error: `La contraseña no puede superar los ${LARGO_MAXIMO_PASSWORD} caracteres` };

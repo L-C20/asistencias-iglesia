@@ -305,6 +305,20 @@ async function guardarNuevoMiembro(e) {
         return;
     }
 
+    // Todos los datos son obligatorios, menos el teléfono
+    if (!/^\d{6,9}$/.test(dni.replace(/[.\s-]/g, ''))) {
+        mostrarError('Indicá el DNI (entre 6 y 9 dígitos, sin puntos)');
+        return;
+    }
+    if (!fecha_nacimiento) {
+        mostrarError('Indicá la fecha de nacimiento');
+        return;
+    }
+    if ((miembroEnEdicion ? miembroEnEdicion.grupo : grupoMiembros) === 'orquesta' && !rindio) {
+        mostrarError('Indicá si rindió el examen de ingreso');
+        return;
+    }
+
     try {
         // Si está editando
         if (miembroEnEdicion) {
