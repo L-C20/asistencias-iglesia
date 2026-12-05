@@ -8,6 +8,14 @@ const router = express.Router();
 
 const LARGO_MINIMO_PASSWORD = 6;
 
+// Máximo de usuarios: un entero de 1 a 200, null para quitar el límite; undefined si no vino
+function leerMaxUsuarios(valor) {
+  if (valor === undefined) return undefined;
+  if (valor === null || valor === '') return null;
+  const n = Number(valor);
+  return Number.isInteger(n) && n >= 1 && n <= 200 ? n : NaN;
+}
+
 // Iglesia del usuario logueado: nombre, grupos y, para el super administrador,
 // la lista de todas para poder cambiar - GET /api/iglesias/actual
 router.get('/actual', verifyToken, async (req, res) => {
@@ -73,12 +81,14 @@ router.post('/', verifyToken, verificarSuperadmin, async (req, res) => {
     ? DIAS_CULTO_POR_DEFECTO
     : normalizarDiasCulto(req.body.dias_culto);
   const diasEnsayo = normalizarDiasCulto(req.body.dias_ensayo);
+  const maxUsuarios = leerMaxUsuarios(req.body.max_usuarios);
   const adminUsuario = String(req.body.admin_usuario || '').trim();
   const adminPassword = String(req.body.admin_password || '');
 
   if (!nombre) return res.status(400).json({ error: 'El nombre de la iglesia es requerido' });
   if (grupos.length === 0) return res.status(400).json({ error: 'Elegí al menos un grupo (orquesta o coro)' });
   if (diasCulto.length === 0) return res.status(400).json({ error: 'Elegí al menos un día de culto' });
+  if (Number.isNaN(maxUsuarios)) return res.status(400).json({ error: 'El máximo de usuarios debe ser un número entero de 1 a 200' });
   if (!adminUsuario) return res.status(400).json({ error: 'Indicá el usuario administrador de la iglesia' });
   if (adminPassword.length < LARGO_MINIMO_PASSWORD) {
     return res.status(400).json({ error: `La contraseña debe tener al menos ${LARGO_MINIMO_PASSWORD} caracteres` });
@@ -95,9 +105,10 @@ router.post('/', verifyToken, verificarSuperadmin, async (req, res) => {
     }
 
     const iglesia = await client.query(
-      `INSERT INTO iglesias (nombre, departamento, anciano, grupos, dias_culto, bautismos, dias_ensayo)
-       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
-      [nombre, departamento, anciano, grupos.join(','), diasCulto.join(','), req.body.bautismos === true, diasEnsayo.join(',')]
+      // Sin el dato, la iglesia nueva arranca con el máximo de siempre (3)
+      `INSERT INTO iglesias (nombre, departamento, anciano, grupos, dias_culto, bautismos, dias_ensayo, max_usuarios)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
+      [nombre, departamento, anciano, grupos.join(','), diasCulto.join(','), req.body.bautismos === true, diasEnsayo.join(','), maxUsuarios === undefined ? 3 : maxUsuarios]
     );
     const hash = await bcrypt.hash(adminPassword, 10);
     await client.query(
@@ -129,13 +140,16 @@ router.put('/:id', verifyToken, verificarSuperadmin, async (req, res) => {
     if (!nombre) return res.status(400).json({ error: 'El nombre de la iglesia es requerido' });
     if (grupos.length === 0) return res.status(400).json({ error: 'Elegí al menos un grupo (orquesta o coro)' });
     if (dias && dias.length === 0) return res.status(400).json({ error: 'Elegí al menos un día de culto' });
+    const maxUsuarios = leerMaxUsuarios(req.body.max_usuarios);
+    if (Number.isNaN(maxUsuarios)) return res.status(400).json({ error: 'El máximo de usuarios debe ser un número entero de 1 a 200' });
 
     const result = await db.query(
       `UPDATE iglesias
        SET nombre = $1, departamento = $2, anciano = $3, grupos = $4, activa = $5,
            dias_culto = COALESCE($6, dias_culto),
            bautismos = COALESCE($7, bautismos),
-           dias_ensayo = COALESCE($9, dias_ensayo)
+           dias_ensayo = COALESCE($9, dias_ensayo),
+           max_usuarios = CASE WHEN $10::boolean THEN $11::int ELSE max_usuarios END
        WHERE id = $8 RETURNING *`,
       [
         nombre,
@@ -146,7 +160,9 @@ router.put('/:id', verifyToken, verificarSuperadmin, async (req, res) => {
         dias ? dias.join(',') : null,
         req.body.bautismos === undefined ? null : req.body.bautismos === true,
         req.params.id,
-        diasEnsayo ? diasEnsayo.join(',') : null
+        diasEnsayo ? diasEnsayo.join(',') : null,
+        maxUsuarios !== undefined,
+        maxUsuarios === undefined ? null : maxUsuarios
       ]
     );
     if (result.rows.length === 0) {

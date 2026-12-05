@@ -96,7 +96,9 @@ function configDeIglesia(fila) {
     diasCulto: dias.length ? dias : DIAS_CULTO_POR_DEFECTO,
     diasEnsayo: normalizarDiasCulto(fila.dias_ensayo),
     // No todas las iglesias registran bautismos
-    bautismos: fila.bautismos === true
+    bautismos: fila.bautismos === true,
+    // Máximo de usuarios activos; null = sin límite
+    maxUsuarios: fila.max_usuarios === undefined || fila.max_usuarios === null ? null : Number(fila.max_usuarios)
   };
 }
 

@@ -719,7 +719,7 @@
                         <div class="config-section" id="seccionGestionUsuarios">
                             <div class="section-header">
                                 <h3 id="tituloUsuarios">Gestión de Usuarios</h3>
-                                <button class="btn btn-primary" onclick="abrirModalNuevoUsuario()">
+                                <button class="btn btn-primary" id="btnNuevoUsuario" onclick="abrirModalNuevoUsuario()">
                                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                         <path d="M12 5v14M5 12h14"></path>
                                     </svg>
@@ -727,6 +727,8 @@
                                 </button>
                             </div>
                             
+                            <p class="ayuda-campo" id="cupoUsuarios" hidden></p>
+
                             <div id="tablaUsuarios" class="tabla-miembros">
                                 <table class="tabla-datos">
                                     <thead>
@@ -1007,6 +1009,11 @@
                     <div class="form-group">
                         <label for="iglesiaAnciano">Anciano a cargo:</label>
                         <input type="text" id="iglesiaAnciano" placeholder="Apellido y nombre" required>
+                    </div>
+                    <div class="form-group" id="bloqueMaxUsuarios" hidden>
+                        <label for="iglesiaMaxUsuarios">Máximo de usuarios:</label>
+                        <input type="number" id="iglesiaMaxUsuarios" min="1" max="200" step="1" placeholder="Sin límite">
+                        <p class="ayuda-campo">Cuántos usuarios activos puede tener la iglesia. Vacío = sin límite.</p>
                     </div>
                     <div class="form-group">
                         <label>Grupos que tiene:</label>

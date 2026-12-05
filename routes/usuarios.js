@@ -12,7 +12,7 @@ const ROLES_ASIGNABLES = ['admin', 'operario'];
 // Un admin solo maneja usuarios de su iglesia y nunca al super administrador.
 // Devuelve el usuario objetivo o responde el error correspondiente.
 async function usuarioAlcanzable(req, res, id) {
-  const r = await db.query('SELECT id, usuario, rol, iglesia_id FROM usuarios WHERE id = $1', [id]);
+  const r = await db.query('SELECT id, usuario, rol, activo, iglesia_id FROM usuarios WHERE id = $1', [id]);
   if (r.rows.length === 0) {
     res.status(404).json({ error: 'Usuario no encontrado' });
     return null;
@@ -44,6 +44,28 @@ router.get('/', verifyToken, verificarAdmin, async (req, res) => {
     res.json(result.rows);
   } catch (error) {
     console.error('❌ Error en GET /usuarios:', error.message);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Cuántos usuarios activos tiene la iglesia y cuántos puede tener (null = sin límite).
+// El super administrador no ocupa lugar.
+async function cupoDeUsuarios(iglesiaId) {
+  const [limite, usados] = await Promise.all([
+    db.query('SELECT max_usuarios FROM iglesias WHERE id = $1', [iglesiaId]),
+    db.query("SELECT COUNT(*) AS n FROM usuarios WHERE iglesia_id = $1 AND activo = true AND rol <> 'superadmin'", [iglesiaId])
+  ]);
+  const max = limite.rows[0] ? limite.rows[0].max_usuarios : null;
+  return { max: max === null || max === undefined ? null : Number(max), usados: Number(usados.rows[0].n) };
+}
+
+const mensajeCupo = max => `Esta iglesia ya alcanzó el máximo de ${max} usuarios. Desactivá uno para crear otro.`;
+
+// GET /api/usuarios/cupo - Usuarios activos y máximo de la iglesia actual
+router.get('/cupo', verifyToken, verificarAdmin, async (req, res) => {
+  try {
+    res.json(await cupoDeUsuarios(req.user.iglesia_id));
+  } catch (error) {
     res.status(500).json({ error: error.message });
   }
 });
@@ -84,6 +106,11 @@ router.post('/crear', verifyToken, verificarAdmin, async (req, res) => {
 
     if (!ROLES_ASIGNABLES.includes(rol)) {
       return res.status(400).json({ error: 'Rol inválido' });
+    }
+
+    const cupo = await cupoDeUsuarios(req.user.iglesia_id);
+    if (cupo.max !== null && cupo.usados >= cupo.max) {
+      return res.status(403).json({ error: mensajeCupo(cupo.max) });
     }
 
     // Los usuarios son únicos en todo el sistema (con el usuario entra directo a su iglesia)
@@ -149,6 +176,13 @@ router.put('/:id', verifyToken, verificarAdmin, async (req, res) => {
     if (activo !== undefined) {
       if (objetivo.id === req.user.id && activo === false) {
         return res.status(403).json({ error: 'No puedes desactivar tu propia cuenta' });
+      }
+      // Reactivar a alguien también ocupa un lugar
+      if (activo === true && objetivo.activo === false && objetivo.rol !== 'superadmin') {
+        const cupo = await cupoDeUsuarios(objetivo.iglesia_id);
+        if (cupo.max !== null && cupo.usados >= cupo.max) {
+          return res.status(403).json({ error: mensajeCupo(cupo.max) });
+        }
       }
       values.push(activo);
       cambios.push(`activo = $${values.length}`);

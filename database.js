@@ -269,6 +269,15 @@ async function migrarAIglesias() {
          )`);
   } catch (e) { /* ya existe */ }
 
+  // Máximo de usuarios por iglesia: 3 para todas; sin valor (NULL) no tiene límite.
+  // Al estrenar la columna, la iglesia original (Dorrego) queda sin límite.
+  try {
+    await pool.query(`ALTER TABLE iglesias ADD COLUMN max_usuarios INTEGER DEFAULT 3`);
+    await pool.query(`
+      UPDATE iglesias SET max_usuarios = NULL
+      WHERE id = (SELECT MIN(id) FROM iglesias) OR nombre ILIKE 'dorrego%'`);
+  } catch (e) { /* ya existe */ }
+
   // Enlace con el que los integrantes de la iglesia piden su inscripción;
   // sin valor, la inscripción por enlace está desactivada
   try {

@@ -107,10 +107,28 @@ async function cargarUsuarios() {
         console.log('📋 Usuarios cargados:', usuarios.length);
 
         renderizarTablaUsuarios(usuarios);
+        mostrarCupoUsuarios();
         
     } catch (error) {
         console.error('❌ Error en cargarUsuarios:', error);
     }
+}
+
+// Cuántos usuarios tiene la iglesia y cuántos puede tener; con el cupo lleno no se ofrece crear otro
+async function mostrarCupoUsuarios() {
+    const texto = document.getElementById('cupoUsuarios');
+    const boton = document.getElementById('btnNuevoUsuario');
+    if (!texto || !boton) return;
+    try {
+        const r = await fetch(`${API_URL}/usuarios/cupo`, { headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` } });
+        if (!r.ok) return;
+        const { max, usados } = await r.json();
+        const lleno = max !== null && usados >= max;
+        texto.hidden = max === null;
+        texto.textContent = max === null ? '' : `${usados} de ${max} usuarios activos${lleno ? '. Para crear otro, desactivá uno.' : ''}`;
+        boton.disabled = lleno;
+        boton.title = lleno ? `Se alcanzó el máximo de ${max} usuarios` : '';
+    } catch (e) { /* sin conexión: el servidor igual valida */ }
 }
 
 // ===== RENDERIZAR TABLA USUARIOS =====
@@ -586,6 +604,9 @@ function abrirModalIglesia(id) {
     document.getElementById('iglesiaGrupoCoro').checked = tiene('coro');
 
     document.getElementById('iglesiaBautismos').checked = editando ? iglesia.bautismos === true : false;
+    // El máximo de usuarios lo fija solo el super administrador; una iglesia nueva arranca con 3
+    document.getElementById('bloqueMaxUsuarios').hidden = !esSuperadmin;
+    document.getElementById('iglesiaMaxUsuarios').value = editando ? (iglesia.maxUsuarios === null || iglesia.maxUsuarios === undefined ? '' : iglesia.maxUsuarios) : 3;
     renderDiasCulto(editando ? iglesia.diasCulto : [0, 2, 6]);
     renderDiasEnsayo(editando ? iglesia.diasEnsayo : []);
 
@@ -645,6 +666,13 @@ async function guardarIglesia(e) {
         dias_ensayo: diasEnsayo,
         bautismos: document.getElementById('iglesiaBautismos').checked
     };
+
+    if (esSuperadmin) {
+        const maxTexto = document.getElementById('iglesiaMaxUsuarios').value.trim();
+        const max = maxTexto === '' ? null : Number(maxTexto);
+        if (max !== null && (!Number.isInteger(max) || max < 1 || max > 200)) { mostrarToast('El máximo de usuarios debe ser un número de 1 a 200', 'error'); return; }
+        datos.max_usuarios = max;
+    }
 
     if (!datos.nombre) { mostrarToast('Poné el nombre de la iglesia', 'error'); return; }
     if (!datos.departamento) { mostrarToast('Poné el departamento', 'error'); return; }
