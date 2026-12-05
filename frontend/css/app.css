@@ -3176,3 +3176,37 @@ body.rol-monitor .solo-admin { display: none !important; }
 .descarga-integrante-quien span { font-size: var(--fs-sm); color: var(--text-2); line-height: 1.4; }
 .descarga-integrante-botones { display: flex; flex-direction: column; gap: var(--sp-3, 12px); }
 .descarga-integrante-botones .btn { width: 100%; min-height: 46px; justify-content: center; }
+
+/* Semanas a descargar */
+.descarga-semanas-cabecera {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: var(--sp-2, 8px);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--text-2);
+}
+.descarga-semanas {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-2, 8px);
+    max-height: min(280px, 36vh);
+    margin-bottom: var(--sp-5, 20px);
+    padding: var(--sp-1, 4px);
+    overflow-y: auto;
+}
+.descarga-semana {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: var(--sp-3, 12px);
+    align-items: center;
+    padding: var(--sp-2, 8px) var(--sp-3, 12px);
+    border: 1px solid var(--border);
+    border-radius: var(--r-md, 10px);
+    cursor: pointer;
+}
+.descarga-semana:has(input:checked) { border-color: var(--brand-500); background: var(--brand-50); }
+.descarga-semana input { grid-row: span 2; width: 18px; height: 18px; }
+.descarga-semana-rango { font-weight: 600; font-size: var(--fs-base); }
+.descarga-semana-n { font-size: var(--fs-xs); color: var(--text-3); }

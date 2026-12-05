@@ -403,16 +403,11 @@
                         <button class="btn-volver" onclick="volverATarjetas()">← Volver</button>
                         <div class="detalle-titulo">
                             <h3 id="detalleEventoTitulo"></h3>
-                            <!-- Descargar lo que se ve: la semana mostrada, con secciones y totales -->
+                            <!-- Descargar: se eligen las semanas en una ventana -->
                             <div class="descargas">
-                                <span class="descargas-texto">Descargar semana</span>
-                                <button type="button" class="btn btn-secondary btn-sm" onclick="descargarReporte('xlsx')">
+                                <button type="button" class="btn btn-secondary btn-sm" onclick="abrirDescarga()">
                                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                                    Excel
-                                </button>
-                                <button type="button" class="btn btn-secondary btn-sm" onclick="descargarReporte('pdf')">
-                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                                    PDF
+                                    Descargar
                                 </button>
                             </div>
                         </div>
@@ -898,7 +893,7 @@
         </div>
     </div>
 
-    <!-- DESCARGA DE UN SOLO INTEGRANTE (desde Reportes) -->
+    <!-- DESCARGA DEL REPORTE: se eligen las semanas; con integrante, solo su asistencia -->
     <div id="modalDescargaIntegrante" class="modal">
         <div class="modal-content modal-inscripcion descarga-integrante">
             <div class="modal-header">
@@ -907,11 +902,20 @@
             </div>
             <div class="descarga-integrante-quien">
                 <b id="descargaIntegranteNombre"></b>
-                <span>Semana que se está viendo, solo este integrante.</span>
+                <span id="descargaIntegranteAyuda"></span>
             </div>
+            <div class="descarga-semanas-cabecera">
+                <span>Semanas a descargar</span>
+                <span>
+                    <button type="button" class="link-limpiar" onclick="marcarSemanasDescarga(true)">Todas</button>
+                    <span class="lista-acciones-sep">·</span>
+                    <button type="button" class="link-limpiar" onclick="marcarSemanasDescarga(false)">Ninguna</button>
+                </span>
+            </div>
+            <div class="descarga-semanas" id="descargaSemanas"></div>
             <div class="descarga-integrante-botones">
-                <button type="button" class="btn btn-primary" onclick="descargarReporte('xlsx', descargaIntegrante)">Descargar Excel</button>
-                <button type="button" class="btn btn-secondary" onclick="descargarReporte('pdf', descargaIntegrante)">Descargar PDF</button>
+                <button type="button" class="btn btn-primary" onclick="descargarReporte('xlsx')">Descargar Excel</button>
+                <button type="button" class="btn btn-secondary" onclick="descargarReporte('pdf')">Descargar PDF</button>
             </div>
         </div>
     </div>

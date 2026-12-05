@@ -249,7 +249,11 @@ function generarPdf(datos, res) {
   const anchoNacimiento = 62;
   const anchoExamen = conExamen ? 82 : 0;
   const anchoDatos = anchoNombre + anchoSeccion + anchoDni + anchoNacimiento + anchoExamen;
-  const anchoFecha = (anchoUtil - anchoDatos) / Math.max(datos.fechas.length, 1);
+  // Con muchas fechas el PDF las reparte en tandas, cada una con la tabla completa
+  const MAX_FECHAS_PDF = conExamen ? 8 : 10;
+  let fechasPdf = datos.fechas;
+  let desde = 0;
+  let anchoFecha = 0;
   const colX = i => x0 + anchoDatos + i * anchoFecha;
 
   let y;
@@ -260,9 +264,9 @@ function generarPdf(datos, res) {
       .text(`${datos.iglesia} · ${datos.grupo.nombre} · ${datos.tipoEvento}${datos.soloNombre ? ' · ' + datos.soloNombre : ''}`, x0, y);
     y += 18;
     doc.font('Helvetica').fontSize(9).fillColor(COLOR.gris).text(
-      datos.fechas.length > 1
-        ? `Del ${fechaLarga(datos.fechas[0])} al ${fechaLarga(datos.fechas[datos.fechas.length - 1])}`
-        : fechaLarga(datos.fechas[0]),
+      fechasPdf.length > 1
+        ? `Del ${fechaLarga(fechasPdf[0])} al ${fechaLarga(fechasPdf[fechasPdf.length - 1])}`
+        : fechaLarga(fechasPdf[0]),
       x0, y
     );
     doc.text('P = Presente · A = Ausente · AJ = Ausente justificado · — = sin marcar', x0, y, { width: anchoUtil, align: 'right' });
@@ -275,7 +279,7 @@ function generarPdf(datos, res) {
     doc.text('DNI', x0 + anchoNombre + anchoSeccion + 6, y + 5, { width: anchoDni - 8 });
     doc.text('NACIMIENTO', x0 + anchoNombre + anchoSeccion + anchoDni + 6, y + 5, { width: anchoNacimiento - 8 });
     if (conExamen) doc.text('EXAMEN', x0 + anchoNombre + anchoSeccion + anchoDni + anchoNacimiento + 6, y + 5, { width: anchoExamen - 8 });
-    datos.fechas.forEach((f, i) => doc.text(etiquetaFecha(f).toUpperCase(), colX(i), y + 5, { width: anchoFecha, align: 'center' }));
+    fechasPdf.forEach((f, i) => doc.text(etiquetaFecha(f).toUpperCase(), colX(i), y + 5, { width: anchoFecha, align: 'center' }));
     y += altoFila;
   };
 
@@ -288,6 +292,7 @@ function generarPdf(datos, res) {
 
   const lineaInferior = () => doc.moveTo(x0, y + altoFila).lineTo(x0 + anchoUtil, y + altoFila).lineWidth(0.5).strokeColor(COLOR.borde).stroke();
 
+  const dibujarTabla = () => {
   cabeceraPagina();
 
   datos.secciones.forEach(s => {
@@ -295,7 +300,7 @@ function generarPdf(datos, res) {
     doc.rect(x0, y, anchoUtil, altoFila).fill(COLOR.fondo);
     doc.font('Helvetica-Bold').fontSize(9).fillColor(COLOR.texto).text(`${s.nombre}  (${s.miembros.length})`, x0 + 6, y + 5, { width: anchoNombre + anchoSeccion - 12 });
     doc.font('Helvetica').fontSize(8).fillColor(COLOR.gris);
-    s.subtotales.forEach((c, i) => doc.text(textoSubtotal(c), colX(i), y + 5, { width: anchoFecha, align: 'center' }));
+    s.subtotales.slice(desde, desde + fechasPdf.length).forEach((c, i) => doc.text(textoSubtotal(c), colX(i), y + 5, { width: anchoFecha, align: 'center' }));
     lineaInferior();
     y += altoFila;
 
@@ -306,7 +311,7 @@ function generarPdf(datos, res) {
       doc.text(dniConPuntos(m.dni), x0 + anchoNombre + anchoSeccion + 6, y + 5, { width: anchoDni - 8, lineBreak: false });
       doc.text(m.nacimiento || '', x0 + anchoNombre + anchoSeccion + anchoDni + 6, y + 5, { width: anchoNacimiento - 8, lineBreak: false });
       if (conExamen) doc.text(textoRindio(m.rindio), x0 + anchoNombre + anchoSeccion + anchoDni + anchoNacimiento + 6, y + 5, { width: anchoExamen - 8, lineBreak: false, ellipsis: true });
-      datos.fechas.forEach((f, i) => {
+      fechasPdf.forEach((f, i) => {
         const e = datos.estado(m, f);
         const cx = colX(i) + anchoFecha / 2;
         if (e) {
@@ -324,8 +329,16 @@ function generarPdf(datos, res) {
   asegurarEspacio(altoFila);
   doc.rect(x0, y, anchoUtil, altoFila).fill('#EAECF0');
   doc.font('Helvetica-Bold').fontSize(9).fillColor(COLOR.texto).text(`Total  (${datos.miembros.length})`, x0 + 6, y + 5);
-  datos.totales.forEach((c, i) => doc.text(textoSubtotal(c), colX(i), y + 5, { width: anchoFecha, align: 'center' }));
+  datos.totales.slice(desde, desde + fechasPdf.length).forEach((c, i) => doc.text(textoSubtotal(c), colX(i), y + 5, { width: anchoFecha, align: 'center' }));
   y += altoFila;
+  };
+
+  for (desde = 0; desde < datos.fechas.length; desde += MAX_FECHAS_PDF) {
+    fechasPdf = datos.fechas.slice(desde, desde + MAX_FECHAS_PDF);
+    anchoFecha = (anchoUtil - anchoDatos) / fechasPdf.length;
+    if (desde > 0) doc.addPage();
+    dibujarTabla();
+  }
 
   if (datos.notas.length) {
     asegurarEspacio(altoFila * (datos.notas.length + 2));
@@ -360,10 +373,11 @@ router.get('/:grupo', verifyToken, async (req, res) => {
     const { grupo } = req.params;
     const tipoEvento = String(req.query.tipo_evento || '');
     const formato = req.query.formato === 'pdf' ? 'pdf' : 'xlsx';
-    const fechas = String(req.query.fechas || '').split(',').map(f => f.trim()).filter(f => /^\d{4}-\d{2}-\d{2}$/.test(f));
+    const fechas = [...new Set(String(req.query.fechas || '').split(',').map(f => f.trim()).filter(f => /^\d{4}-\d{2}-\d{2}$/.test(f)))].sort();
 
     if (!NOMBRES_EVENTO[tipoEvento]) return res.status(400).json({ error: 'tipo_evento inválido' });
     if (fechas.length === 0) return res.status(400).json({ error: 'Indicá al menos una fecha' });
+    if (fechas.length > 120) return res.status(400).json({ error: 'Son demasiadas fechas para un solo archivo' });
 
     // Con ?miembro=ID se descarga solo la asistencia de ese integrante
     const soloMiembro = req.query.miembro ? Number(req.query.miembro) : null;

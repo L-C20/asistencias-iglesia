@@ -218,18 +218,75 @@ window.editarAsistenciaFecha = function(fecha) {
 // ===== DESCARGAR EXCEL / PDF DE LA SEMANA MOSTRADA =====
 let descargando = false;
 
-// Descarga de un solo integrante: la ventana se abre desde el ícono de su fila
+// ===== ELEGIR LAS SEMANAS A DESCARGAR =====
+// La ventana lista las semanas (lunes a domingo) con asistencia registrada, más la
+// que se está viendo; esa viene marcada. Sirve para toda la planilla o para un integrante.
 let descargaIntegrante = null;
-window.abrirDescargaIntegrante = function(boton) {
-    descargaIntegrante = boton.dataset.id;
-    document.getElementById('descargaIntegranteNombre').textContent = boton.dataset.nombre;
+
+function semanasParaDescargar() {
+    const semanas = new Map(); // lunes (ISO) -> { lunes, domingo, fechas }
+    const agregar = fecha => {
+        const s = window.calcularSemana(new Date(fecha + 'T12:00:00'));
+        const clave = window.fechaLocalISO(s.lunes);
+        if (!semanas.has(clave)) semanas.set(clave, { clave, semana: s, fechas: [] });
+        return semanas.get(clave);
+    };
+    fechasConRegistros().forEach(f => agregar(f).fechas.push(f));
+    const mostrada = window.calcularSemana(semanaMostrada);
+    agregar(window.fechaLocalISO(mostrada.lunes));
+    return { lista: [...semanas.values()].sort((a, b) => b.clave.localeCompare(a.clave)), claveMostrada: window.fechaLocalISO(mostrada.lunes) };
+}
+
+window.abrirDescarga = function(miembroId = null, nombre = '') {
+    descargaIntegrante = miembroId;
+    document.getElementById('descargaIntegranteNombre').textContent = miembroId ? nombre : 'Todo el reporte';
+    document.getElementById('descargaIntegranteAyuda').textContent = miembroId
+        ? 'Solo la asistencia de este integrante.'
+        : 'Todos los integrantes, con secciones y totales.';
+
+    const { lista, claveMostrada } = semanasParaDescargar();
+    document.getElementById('descargaSemanas').innerHTML = lista.map(s => `
+        <label class="descarga-semana">
+            <input type="checkbox" value="${s.clave}" ${s.clave === claveMostrada ? 'checked' : ''}>
+            <span class="descarga-semana-rango">${window.formatearRangoSemana(s.semana)}</span>
+            <span class="descarga-semana-n">${s.fechas.length ? `${s.fechas.length} fecha${s.fechas.length === 1 ? '' : 's'}` : 'sin registros'}${s.clave === claveMostrada ? ' · la que estás viendo' : ''}</span>
+        </label>`).join('');
     document.getElementById('modalDescargaIntegrante').classList.add('show');
 };
 
-window.descargarReporte = async function(formato, miembroId = null) {
+window.abrirDescargaIntegrante = function(boton) {
+    window.abrirDescarga(boton.dataset.id, boton.dataset.nombre);
+};
+
+window.marcarSemanasDescarga = function(marcar) {
+    document.querySelectorAll('#descargaSemanas input').forEach(c => { c.checked = marcar; });
+};
+
+// Fechas de las semanas marcadas: las que tienen asistencia y, en el culto, también los días de culto
+function fechasDeSemanasElegidas() {
+    const registradas = fechasConRegistros();
+    const fechas = new Set();
+    document.querySelectorAll('#descargaSemanas input:checked').forEach(c => {
+        const lunes = new Date(c.value + 'T12:00:00');
+        for (let i = 0; i < 7; i++) {
+            const d = new Date(lunes);
+            d.setDate(lunes.getDate() + i);
+            const iso = window.fechaLocalISO(d);
+            if (registradas.has(iso) || (tipoEventoActual === 'santo_culto' && diasCultoActivos().includes(d.getDay()))) fechas.add(iso);
+        }
+    });
+    return [...fechas].sort();
+}
+
+window.descargarReporte = async function(formato) {
     if (descargando) return;
-    const fechas = window.obtenerFechasCultoDeSemana();
-    const botones = document.querySelectorAll('.descargas .btn, #modalDescargaIntegrante .btn');
+    const miembroId = descargaIntegrante;
+    const fechas = fechasDeSemanasElegidas();
+    if (fechas.length === 0) {
+        mostrarToast('Elegí al menos una semana con asistencia registrada', 'error');
+        return;
+    }
+    const botones = document.querySelectorAll('#modalDescargaIntegrante .btn');
     descargando = true;
     botones.forEach(b => { b.disabled = true; });
 
@@ -253,7 +310,7 @@ window.descargarReporte = async function(formato, miembroId = null) {
         enlace.click();
         enlace.remove();
         setTimeout(() => URL.revokeObjectURL(enlace.href), 10000);
-        if (miembroId) cerrarModal('modalDescargaIntegrante');
+        cerrarModal('modalDescargaIntegrante');
         mostrarToast(`${formato === 'pdf' ? 'PDF' : 'Excel'} descargado`, 'success');
     } catch (e) {
         console.error('❌ Error descargando:', e);
