@@ -91,7 +91,7 @@ async function enviarInscripcion(evento) {
         rindio: grupo.id !== 'orquesta' ? '' : el('inscripcionRindio').value
     };
 
-    if (datos.nombre.split(/\s+/).length < 2) return mostrarError('Indique su nombre y apellido');
+    if (datos.nombre.split(/\s+/).length < 2) return mostrarError('Indique su apellido y nombre');
     if (grupo.secciones.length && !datos.seccion) return mostrarError(`Seleccione su ${grupo.categoria.toLowerCase()}`);
 
     if (!/^\d{6,9}$/.test(datos.dni)) return mostrarError('Indique su documento de identidad (entre 6 y 9 dígitos, sin puntos)');

@@ -203,7 +203,7 @@ async function enviarEncuesta(evento) {
         password: el('password').value
     };
 
-    if (!datos.solicitante) return mostrarError('Indique su nombre y apellido');
+    if (!datos.solicitante) return mostrarError('Indique su apellido y nombre');
     if (!datos.iglesia_nombre) return mostrarError('Indique el nombre de la iglesia');
     if (datos.grupos.length === 0) return mostrarError('Indique si la iglesia tiene orquesta, coro o ambos');
     if (datos.dias_culto.length === 0) return mostrarError('Señale los días en que la iglesia celebra culto');

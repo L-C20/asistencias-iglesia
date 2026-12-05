@@ -15,7 +15,7 @@ window.actualizarHeaderTabla = function() {
     const fechasCulto = window.obtenerFechasCultoDeSemana();
     const fechasConDatos = new Set((window.datosReporte || []).filter(d => d.fecha).map(d => d.fecha.split('T')[0]));
 
-    let html = `<tr><th>Nombre y Apellido</th><th>${grupoInfo(grupoReporte).categoria}</th>${grupoReporte === 'orquesta' ? '<th>Examen</th>' : ''}`;
+    let html = `<tr><th>Apellido y Nombre</th><th>${grupoInfo(grupoReporte).categoria}</th>${grupoReporte === 'orquesta' ? '<th>Examen</th>' : ''}`;
     const notasSemana = [];
 
     fechasCulto.forEach(fecha => {

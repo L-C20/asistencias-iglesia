@@ -379,7 +379,7 @@ function abrirSolicitud(id) {
 
     document.getElementById('detalleSolicitud').innerHTML =
         `<p class="subtitulo-bloque" style="border: 0; padding-top: 0; margin-top: 0;">Datos del solicitante</p>` +
-        dato('Nombre y apellido', s.solicitante) +
+        dato('Apellido y nombre', s.solicitante) +
         dato('Documento de identidad', s.dni) +
         dato('Teléfono de contacto', s.telefono) +
         `<p class="subtitulo-bloque">Datos de la iglesia</p>` +

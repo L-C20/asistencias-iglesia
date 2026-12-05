@@ -70,7 +70,7 @@ function leerFormulario(body) {
     password: String(body.password ?? '')
   };
 
-  if (!datos.solicitante) return { error: 'Indique su nombre y apellido' };
+  if (!datos.solicitante) return { error: 'Indique su apellido y nombre' };
   if (!datos.iglesiaNombre) return { error: 'Indique el nombre de la iglesia' };
   if (datos.grupos.length === 0) return { error: 'Indique si la iglesia tiene orquesta, coro o ambos' };
   if (datos.dias.length === 0) return { error: 'Señale los días en que la iglesia celebra culto' };

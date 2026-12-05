@@ -161,7 +161,7 @@ async function generarExcel(datos, res) {
 
   // Cabecera (fila 5)
   const cab = ws.getRow(5);
-  cab.values = ['Nombre y Apellido', datos.grupo.categoria, 'DNI', 'Nacimiento', ...(conExamen ? ['Examen de ingreso'] : []), ...datos.fechas.map(etiquetaFecha)];
+  cab.values = ['Apellido y Nombre', datos.grupo.categoria, 'DNI', 'Nacimiento', ...(conExamen ? ['Examen de ingreso'] : []), ...datos.fechas.map(etiquetaFecha)];
   cab.eachCell(c => { c.font = { bold: true, size: 10 }; c.fill = relleno(RELLENO.cabecera); c.border = borde; c.alignment = { horizontal: 'center', vertical: 'middle' }; });
   cab.getCell(1).alignment = { horizontal: 'left' };
   cab.getCell(2).alignment = { horizontal: 'left' };
@@ -261,7 +261,7 @@ function generarPdf(datos, res) {
     // cabecera de la tabla
     doc.rect(x0, y, anchoUtil, altoFila).fill('#F2F4F7');
     doc.font('Helvetica-Bold').fontSize(8).fillColor(COLOR.gris);
-    doc.text('NOMBRE Y APELLIDO', x0 + 6, y + 5, { width: anchoNombre - 12 });
+    doc.text('APELLIDO Y NOMBRE', x0 + 6, y + 5, { width: anchoNombre - 12 });
     doc.text(datos.grupo.categoria.toUpperCase(), x0 + anchoNombre + 6, y + 5, { width: anchoSeccion - 12 });
     doc.text('DNI', x0 + anchoNombre + anchoSeccion + 6, y + 5, { width: anchoDni - 8 });
     doc.text('NACIMIENTO', x0 + anchoNombre + anchoSeccion + anchoDni + 6, y + 5, { width: anchoNacimiento - 8 });

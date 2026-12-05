@@ -61,7 +61,7 @@ router.post('/formulario/:token', async (req, res) => {
     const rindio = normalizarRindio(req.body.rindio);
     const fechaNacimiento = normalizarFechaNacimiento(req.body.fecha_nacimiento);
 
-    if (nombre.split(' ').length < 2) return res.status(400).json({ error: 'Indique su nombre y apellido' });
+    if (nombre.split(' ').length < 2) return res.status(400).json({ error: 'Indique su apellido y nombre' });
     if (!grupo) return res.status(400).json({ error: 'Seleccione el grupo en el que participa' });
     // Un ministerio sin subgrupos no pide nada más
     if (grupo.secciones.length && !seccion) return res.status(400).json({ error: `Seleccione su ${grupo.categoria.toLowerCase()}` });
