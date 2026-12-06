@@ -53,6 +53,9 @@ function actualizarVisibilidadPorRol() {
     if (seccionIglesias) seccionIglesias.hidden = !esSuperadmin;
     const seccionSolicitudes = document.getElementById('seccionSolicitudes');
     if (seccionSolicitudes) seccionSolicitudes.hidden = !esSuperadmin;
+    const seccionPendientes = document.getElementById('seccionUsuariosPendientes');
+    if (seccionPendientes) seccionPendientes.hidden = !esSuperadmin;
+    if (esSuperadmin) cargarUsuariosPendientes();
     const seccionMinisterios = document.getElementById('seccionMinisterios');
     if (seccionMinisterios) seccionMinisterios.hidden = !esSuperadmin;
     const seccionMovimientos = document.getElementById('seccionMovimientos');
@@ -153,9 +156,9 @@ function renderizarTablaUsuarios(usuarios) {
                 </span>
             </td>
             <td class="celda-detalle">
-                <span class="badge ${usuario.activo ? 'badge-success' : 'badge-danger'}">
-                    ${usuario.activo ? 'Activo' : 'Inactivo'}
-                </span>
+                ${usuario.aprobado === false
+                    ? '<span class="badge badge-danger" title="Todavía no puede ingresar">Pendiente de aprobación</span>'
+                    : `<span class="badge ${usuario.activo ? 'badge-success' : 'badge-danger'}">${usuario.activo ? 'Activo' : 'Inactivo'}</span>`}
             </td>
             <td class="celda-acciones">
                 <button class="btn btn-sm" onclick="abrirModalEditarUsuario(${usuario.id}, this.dataset.usuario, '${usuario.rol}', ${usuario.activo}, ${!!usuario.ver_todas_iglesias})" data-usuario="${escaparHtml(usuario.usuario)}" title="Editar">
@@ -401,13 +404,58 @@ async function guardarNuevoUsuario() {
             return;
         }
 
-        mostrarToast('Usuario creado', 'success');
+        const creado = await response.json();
+        mostrarToast(creado.aprobado === false ? 'Usuario creado. Podrá ingresar cuando sea aprobado.' : 'Usuario creado', 'success');
         cerrarModal('modalNuevoUsuario');
+        if (esSuperadmin) cargarUsuariosPendientes();
         cargarUsuarios();
     } catch (error) {
         console.error('❌ Error creando usuario:', error);
         mostrarToast('No se pudo crear el usuario', 'error');
     }
+}
+
+// ===== USUARIOS POR APROBAR (solo super administrador) =====
+async function cargarUsuariosPendientes() {
+    const cont = document.getElementById('usuariosPendientes');
+    const globo = document.getElementById('globoUsuariosPendientes');
+    try {
+        const r = await fetch(`${API_URL}/usuarios/pendientes`, { headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` } });
+        if (!r.ok) return;
+        const lista = await r.json();
+        if (globo) { globo.hidden = lista.length === 0; globo.textContent = lista.length; }
+        if (!cont) return;
+        if (lista.length === 0) {
+            cont.innerHTML = '<p class="tabla-vacia">No hay usuarios esperando aprobación.</p>';
+            return;
+        }
+        cont.innerHTML = lista.map(u => `
+            <div class="solicitud-item">
+                <div>
+                    <strong>${escaparHtml(u.usuario)}</strong> · ${u.rol === 'admin' ? 'Admin' : 'Monitor'}
+                    <div class="ayuda-campo">${escaparHtml(u.iglesia || '')}${u.creado_por ? ' · lo creó ' + escaparHtml(u.creado_por) : ''}</div>
+                </div>
+                <div class="solicitud-acciones">
+                    <button class="btn btn-primary btn-sm" onclick="resolverUsuarioPendiente(${u.id}, 'aprobar')">Aprobar</button>
+                    <button class="btn btn-danger btn-sm" onclick="resolverUsuarioPendiente(${u.id}, 'rechazar')">Rechazar</button>
+                </div>
+            </div>`).join('');
+    } catch (e) { /* sin conexión */ }
+}
+
+async function resolverUsuarioPendiente(id, accion) {
+    if (accion === 'rechazar') {
+        const ok = await confirmar({ titulo: 'Rechazar usuario', mensaje: 'Se eliminará este usuario pendiente. ¿Continuar?', confirmar: 'Rechazar', peligroso: true });
+        if (!ok) return;
+    }
+    try {
+        const r = await fetch(`${API_URL}/usuarios/${id}/${accion}`, { method: 'POST', headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` } });
+        const datos = await r.json().catch(() => ({}));
+        if (!r.ok) { mostrarToast(datos.error || 'Ocurrió un error', 'error'); return; }
+        mostrarToast(accion === 'aprobar' ? 'Usuario aprobado' : 'Usuario rechazado', 'success');
+        cargarUsuariosPendientes();
+        cargarUsuarios();
+    } catch (e) { mostrarToast('No se pudo completar la acción', 'error'); }
 }
 
 // ===== IGLESIAS (solo super administrador) =====

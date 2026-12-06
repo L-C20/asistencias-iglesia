@@ -3210,3 +3210,10 @@ body.rol-monitor .solo-admin { display: none !important; }
 .descarga-semana input { grid-row: span 2; width: 18px; height: 18px; }
 .descarga-semana-rango { font-weight: 600; font-size: var(--fs-base); }
 .descarga-semana-n { font-size: var(--fs-xs); color: var(--text-3); }
+
+/* Aviso numérico rojo (usuarios por aprobar) */
+.globo-aviso { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: #c0392b; color: #fff; font-size: 12px; font-weight: 700; line-height: 20px; text-align: center; overflow: visible !important; }
+.globo-aviso[hidden] { display: none !important; }
+.solicitud-item { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 0; border-bottom: 1px solid var(--borde, #e5e5e5); }
+.solicitud-item > div:first-child { flex: 1; min-width: 160px; }
+.solicitud-acciones { display: flex; gap: 8px; }

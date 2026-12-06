@@ -38,7 +38,7 @@ router.post('/login', async (req, res) => {
     // Buscar usuario en BD. Desde el teléfono suelen llegar mayúsculas o
     // espacios de más, así que se compara sin distinguirlos.
     const result = await db.query(
-      `SELECT u.id, u.usuario, u.password, u.rol, u.nombre_completo, u.iglesia_id, i.activa AS iglesia_activa
+      `SELECT u.id, u.usuario, u.password, u.rol, u.nombre_completo, u.iglesia_id, COALESCE(u.aprobado, true) AS aprobado, i.activa AS iglesia_activa
        FROM usuarios u
        LEFT JOIN iglesias i ON i.id = u.iglesia_id
        WHERE LOWER(TRIM(u.usuario)) = LOWER($1) AND u.activo = true
@@ -59,6 +59,9 @@ router.post('/login', async (req, res) => {
       return res.status(401).json({ error: 'Credenciales inválidas' });
     }
 
+    if (user.aprobado === false) {
+      return res.status(403).json({ error: 'Su usuario todavía no fue aprobado. Cuando el administrador general lo apruebe, podrá ingresar.' });
+    }
     if (!user.iglesia_id) {
       return res.status(403).json({ error: 'El usuario no tiene iglesia asignada' });
     }

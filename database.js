@@ -136,6 +136,7 @@ async function initializeDatabase() {
         fecha_resolucion TIMESTAMP
       )
     `);
+    await pool.query(`ALTER TABLE solicitudes ADD COLUMN IF NOT EXISTS dias_ensayo VARCHAR(20)`);
 
     // Enlace de reunión: uno solo (con QR) que completan varios encargados
     // hasta la fecha de cierre
@@ -252,7 +253,6 @@ async function migrarAIglesias() {
 
   // Días de ensayo: se piden en el formulario de alta y se guardan en la iglesia
   await pool.query(`ALTER TABLE iglesias ADD COLUMN IF NOT EXISTS dias_ensayo VARCHAR(20)`);
-  await pool.query(`ALTER TABLE solicitudes ADD COLUMN IF NOT EXISTS dias_ensayo VARCHAR(20)`);
 
   // Bautismos: no todas las iglesias los registran. Al estrenar la columna,
   // los conservan la iglesia original y las que ya tengan alguno cargado; el
@@ -275,6 +275,18 @@ async function migrarAIglesias() {
     await pool.query(`ALTER TABLE iglesias ADD COLUMN max_usuarios INTEGER DEFAULT 3`);
     await pool.query(`
       UPDATE iglesias SET max_usuarios = NULL
+      WHERE id = (SELECT MIN(id) FROM iglesias) OR nombre ILIKE 'dorrego%'`);
+  } catch (e) { /* ya existe */ }
+
+  // Usuarios nuevos: los que crea un admin de iglesia quedan pendientes hasta que el
+  // super administrador los apruebe (aprobado = false). Los existentes quedan aprobados.
+  await pool.query(`ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS aprobado BOOLEAN DEFAULT true`);
+  await pool.query(`ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS creado_por VARCHAR(100)`);
+  // Iglesias que exigen esa aprobación; al estrenar la columna, Dorrego queda exenta.
+  try {
+    await pool.query(`ALTER TABLE iglesias ADD COLUMN requiere_aprobacion BOOLEAN DEFAULT true`);
+    await pool.query(`
+      UPDATE iglesias SET requiere_aprobacion = false
       WHERE id = (SELECT MIN(id) FROM iglesias) OR nombre ILIKE 'dorrego%'`);
   } catch (e) { /* ya existe */ }
 

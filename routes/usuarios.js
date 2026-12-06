@@ -2,7 +2,7 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const db = require('../database');
 const mov = require('../movimientos');
-const { verifyToken, verificarAdmin } = require('../middleware/auth');
+const { verifyToken, verificarAdmin, verificarSuperadmin } = require('../middleware/auth');
 const crypto = require('crypto');
 const router = express.Router();
 
@@ -35,7 +35,7 @@ router.get('/', verifyToken, verificarAdmin, async (req, res) => {
   try {
     // El super administrador aparece en la lista solo para sí mismo
     const result = await db.query(
-      `SELECT id, usuario, rol, activo, fecha_creacion, COALESCE(ver_todas_iglesias, false) AS ver_todas_iglesias
+      `SELECT id, usuario, rol, activo, fecha_creacion, COALESCE(ver_todas_iglesias, false) AS ver_todas_iglesias, COALESCE(aprobado, true) AS aprobado
        FROM usuarios
        WHERE iglesia_id = $1 AND (rol <> 'superadmin' OR id = $2)
        ORDER BY fecha_creacion DESC`,
@@ -60,6 +60,48 @@ async function cupoDeUsuarios(iglesiaId) {
 }
 
 const mensajeCupo = max => `Esta iglesia ya alcanzó el máximo de ${max} usuarios. Desactivá uno para crear otro.`;
+
+// GET /api/usuarios/pendientes - Usuarios esperando aprobación, de todas las iglesias (solo super administrador)
+router.get('/pendientes', verifyToken, verificarSuperadmin, async (req, res) => {
+  try {
+    const result = await db.query(
+      `SELECT u.id, u.usuario, u.rol, u.fecha_creacion, u.creado_por, i.nombre AS iglesia
+       FROM usuarios u
+       LEFT JOIN iglesias i ON i.id = u.iglesia_id
+       WHERE u.aprobado = false
+       ORDER BY u.fecha_creacion ASC`
+    );
+    res.json(result.rows);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// POST /api/usuarios/:id/aprobar - Habilita a un usuario pendiente (solo super administrador)
+router.post('/:id/aprobar', verifyToken, verificarSuperadmin, async (req, res) => {
+  try {
+    const r = await db.query(
+      'UPDATE usuarios SET aprobado = true WHERE id = $1 AND aprobado = false RETURNING id, usuario, iglesia_id', [req.params.id]);
+    if (r.rows.length === 0) return res.status(404).json({ error: 'No hay un usuario pendiente con ese número' });
+    await mov.registrar({ quien: req.user, iglesiaId: r.rows[0].iglesia_id, categoria: 'usuarios', accion: 'Aprobó un usuario', detalle: r.rows[0].usuario });
+    res.json({ mensaje: 'Usuario aprobado', usuario: r.rows[0].usuario });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// POST /api/usuarios/:id/rechazar - Descarta a un usuario pendiente (solo super administrador)
+router.post('/:id/rechazar', verifyToken, verificarSuperadmin, async (req, res) => {
+  try {
+    const r = await db.query(
+      'DELETE FROM usuarios WHERE id = $1 AND aprobado = false RETURNING id, usuario, iglesia_id', [req.params.id]);
+    if (r.rows.length === 0) return res.status(404).json({ error: 'No hay un usuario pendiente con ese número' });
+    await mov.registrar({ quien: req.user, iglesiaId: r.rows[0].iglesia_id, categoria: 'usuarios', accion: 'Rechazó un usuario', detalle: r.rows[0].usuario });
+    res.json({ mensaje: 'Usuario rechazado', usuario: r.rows[0].usuario });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
 
 // GET /api/usuarios/cupo - Usuarios activos y máximo de la iglesia actual
 router.get('/cupo', verifyToken, verificarAdmin, async (req, res) => {
@@ -122,16 +164,23 @@ router.post('/crear', verifyToken, verificarAdmin, async (req, res) => {
     // El permiso de ver otras iglesias solo lo puede dar el super administrador
     const verTodas = req.user.rol === 'superadmin' && req.body.ver_todas_iglesias === true;
 
+    // Lo que crea un admin de iglesia queda pendiente de aprobación (salvo iglesias exentas)
+    let aprobado = true;
+    if (req.user.rol !== 'superadmin') {
+      const ig = await db.query('SELECT requiere_aprobacion FROM iglesias WHERE id = $1', [req.user.iglesia_id]);
+      aprobado = !(ig.rows[0] && ig.rows[0].requiere_aprobacion !== false);
+    }
+
     const hash = await bcrypt.hash(password, 10);
     const result = await db.query(
-      `INSERT INTO usuarios (usuario, password, rol, activo, iglesia_id, ver_todas_iglesias)
-       VALUES ($1, $2, $3, true, $4, $5)
-       RETURNING id, usuario, rol, activo, fecha_creacion, ver_todas_iglesias`,
-      [usuario, hash, rol, req.user.iglesia_id, verTodas]
+      `INSERT INTO usuarios (usuario, password, rol, activo, iglesia_id, ver_todas_iglesias, aprobado, creado_por)
+       VALUES ($1, $2, $3, true, $4, $5, $6, $7)
+       RETURNING id, usuario, rol, activo, fecha_creacion, ver_todas_iglesias, aprobado`,
+      [usuario, hash, rol, req.user.iglesia_id, verTodas, aprobado, req.user.usuario]
     );
 
     console.log('✅ Usuario creado:', usuario);
-    await mov.registrar({ quien: req.user, iglesiaId: req.user.iglesia_id, categoria: 'usuarios', accion: 'Creó un usuario', detalle: `${usuario} · ${rol === 'admin' ? 'Admin' : 'Monitor'}` });
+    await mov.registrar({ quien: req.user, iglesiaId: req.user.iglesia_id, categoria: 'usuarios', accion: aprobado ? 'Creó un usuario' : 'Creó un usuario (pendiente de aprobación)', detalle: `${usuario} · ${rol === 'admin' ? 'Admin' : 'Monitor'}` });
     res.status(201).json(result.rows[0]);
   } catch (error) {
     console.error('❌ Error en POST /crear:', error.message);
