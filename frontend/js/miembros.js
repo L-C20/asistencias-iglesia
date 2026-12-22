@@ -217,6 +217,52 @@ function armarSelectSeccion(grupo, seleccionada = '') {
     }
 }
 
+// ===== AVISO DE DNI YA CARGADO =====
+// Una persona puede estar en varios grupos (orquesta y coro): cada grupo tiene su ficha.
+// Al escribir un DNI que ya existe se avisa y se ofrece copiar sus datos.
+let coincidenciasDni = [];
+
+function mostrarAvisoDni(coincidencias) {
+    coincidenciasDni = coincidencias;
+    const aviso = document.getElementById('avisoDniRepetido');
+    if (!aviso) return;
+    if (coincidencias.length === 0) { aviso.hidden = true; aviso.innerHTML = ''; return; }
+    const mismoGrupo = coincidencias.find(c => c.grupo === grupoMiembros);
+    if (mismoGrupo) {
+        aviso.innerHTML = `Ya está cargado en este grupo: <strong>${escaparHtml(mismoGrupo.nombre)}</strong>.`;
+        aviso.style.color = '#c0392b';
+    } else {
+        const c = coincidencias[0];
+        const donde = coincidencias.map(x => grupoInfo(x.grupo).nombre).join(' y ');
+        aviso.innerHTML = `Ya está cargado en ${escaparHtml(donde)} como <strong>${escaparHtml(c.nombre)}</strong>. Se agregará también a este grupo. <button type="button" class="btn btn-sm" onclick="usarDatosDeOtroGrupo()">Usar sus datos</button>`;
+        aviso.style.color = '';
+    }
+    aviso.hidden = false;
+}
+
+function usarDatosDeOtroGrupo() {
+    const c = coincidenciasDni[0];
+    if (!c) return;
+    document.getElementById('nombreNuevo').value = c.nombre;
+    document.getElementById('telefonoNuevo').value = c.telefono || '';
+    document.getElementById('nacimientoNuevo').value = c.fecha_nacimiento || '';
+}
+
+async function buscarDniRepetido() {
+    if (miembroEnEdicion) return;
+    const dni = document.getElementById('dniNuevo').value.replace(/\D/g, '');
+    if (dni.length < 6) { mostrarAvisoDni([]); return; }
+    try {
+        const r = await fetch(`${API_URL}/asistencia/buscar-dni/${dni}`, { headers: { 'Authorization': `Bearer ${token}` } });
+        if (r.ok) mostrarAvisoDni(await r.json());
+    } catch (e) { /* sin conexión: el servidor igual valida */ }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    const campo = document.getElementById('dniNuevo');
+    if (campo) campo.addEventListener('input', () => { clearTimeout(campo._t); campo._t = setTimeout(buscarDniRepetido, 400); });
+});
+
 // ===== ABRIR MODAL AGREGAR MIEMBRO =====
 function abrirModalAgregarMiembro() {
     const modal = document.getElementById('modalAgregarMiembro');
@@ -230,6 +276,7 @@ function abrirModalAgregarMiembro() {
 
     document.getElementById('nombreNuevo').value = '';
     document.getElementById('dniNuevo').value = '';
+    mostrarAvisoDni([]);
     document.getElementById('telefonoNuevo').value = '';
     cargarRindioEnFormulario('');
     document.getElementById('nacimientoNuevo').value = '';
@@ -268,6 +315,7 @@ async function editarMiembroFunc(miembroId) {
 
         document.getElementById('nombreNuevo').value = miembro.nombre;
         document.getElementById('dniNuevo').value = miembro.dni || '';
+        mostrarAvisoDni([]);
         document.getElementById('telefonoNuevo').value = miembro.telefono || '';
         cargarRindioEnFormulario(miembro.rindio || '');
         document.getElementById('nacimientoNuevo').value = miembro.fecha_nacimiento || '';

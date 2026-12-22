@@ -222,6 +222,25 @@ router.get('/:grupo/:fecha/:tipoEvento', verifyToken, async (req, res) => {
   }
 });
 
+// Integrantes de la iglesia con ese DNI (para avisar si ya está cargado en otro grupo)
+// GET /api/asistencia/buscar-dni/:dni
+router.get('/buscar-dni/:dni', verifyToken, verificarAdmin, async (req, res) => {
+  try {
+    const dni = normalizarDni(req.params.dni);
+    if (!dni) return res.json([]);
+    const result = await db.query(
+      `SELECT m.id, m.nombre, m.grupo, ${SECCION_SQL}, ${PERSONALES_SQL}
+       FROM miembros m
+       WHERE m.iglesia_id = $1 AND m.dni = $2 AND m.activo = true
+       ORDER BY m.nombre`,
+      [req.user.iglesia_id, dni]
+    );
+    res.json(result.rows);
+  } catch (error) {
+    res.status(500).json({ error: 'Error en el servidor' });
+  }
+});
+
 // Agregar nuevo miembro - POST /api/asistencia/miembro/nuevo
 router.post('/miembro/nuevo', verifyToken, verificarAdmin, async (req, res) => {
   try {
@@ -245,6 +264,15 @@ router.post('/miembro/nuevo', verifyToken, verificarAdmin, async (req, res) => {
     if (!personales.fecha) return res.status(400).json({ error: 'Indique la fecha de nacimiento' });
     if (!personales.telefono) return res.status(400).json({ error: 'Indique el teléfono' });
     if (grupo === 'orquesta' && !personales.rindio) return res.status(400).json({ error: 'Indique si rindió el examen de ingreso' });
+
+    // Una persona puede estar en varios grupos (una ficha en cada uno), pero no dos veces en el mismo
+    const repetido = await db.query(
+      'SELECT nombre FROM miembros WHERE iglesia_id = $1 AND grupo = $2 AND dni = $3 AND activo = true LIMIT 1',
+      [req.user.iglesia_id, grupo, personales.dni]
+    );
+    if (repetido.rows.length > 0) {
+      return res.status(400).json({ error: `Ya hay un integrante con ese DNI en este grupo: ${repetido.rows[0].nombre}` });
+    }
 
     const result = await db.query(
       `INSERT INTO miembros (nombre, grupo, ${columnaSeccion(grupo)}, iglesia_id, dni, fecha_nacimiento, telefono, rindio)
