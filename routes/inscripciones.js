@@ -77,13 +77,13 @@ router.post('/formulario/:token', async (req, res) => {
        UNION ALL
        SELECT 1 FROM inscripciones WHERE iglesia_id = $1 AND grupo = $2 AND LOWER(nombre) = LOWER($3)
        UNION ALL
-       SELECT 1 FROM miembros WHERE iglesia_id = $1 AND activo = true AND dni = $4
+       SELECT 1 FROM miembros WHERE iglesia_id = $1 AND grupo = $2 AND activo = true AND dni = $4
        UNION ALL
-       SELECT 1 FROM inscripciones WHERE iglesia_id = $1 AND dni = $4`,
+       SELECT 1 FROM inscripciones WHERE iglesia_id = $1 AND grupo = $2 AND dni = $4`,
       [fila.id, grupo.id, nombre, dni]
     );
     if (repetido.rows.length > 0) {
-      return res.status(409).json({ error: 'Ya figura una inscripción con ese nombre o documento. No es necesario volver a enviarla.' });
+      return res.status(409).json({ error: 'Ya figura una inscripción con ese nombre o documento en este grupo. No es necesario volver a enviarla.' });
     }
 
     const pendientes = await db.query('SELECT COUNT(*) AS n FROM inscripciones WHERE iglesia_id = $1', [fila.id]);
