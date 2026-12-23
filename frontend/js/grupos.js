@@ -342,6 +342,25 @@ function aplicarConfigEnPantalla() {
         }
         resto.forEach(g => fin.before(itemDeGrupo(g)));
 
+        // Filiales: solo las ve el super administrador, y solo si marcó alguna al dar de alta una iglesia
+        // El encargado de la iglesia madre (permiso "filiales") las ve también y entra como monitor
+        const filiales = APP_CONFIG.esSuperadmin
+            ? (APP_CONFIG.iglesias || []).filter(i => i.es_filial && i.activa !== false)
+            : (APP_CONFIG.filiales || []);
+        const entrar = APP_CONFIG.esSuperadmin ? 'cambiarIglesia' : 'entrarFilial';
+        if (filiales.length) {
+            agregar('', 'Filiales', 'menu-titulo');
+            if (APP_CONFIG.enFilial) agregar('',
+                `<div class="sidebar-menu-item" onclick="volverAIglesiaPropia()" title="Volver a su iglesia">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                    <span>Volver a mi iglesia</span>
+                </div>`);
+            filiales.forEach(i => agregar('',
+                `<div class="sidebar-menu-item"${i.id === APP_CONFIG.id ? ' aria-current="true"' : ''} onclick="${entrar}(${i.id})" title="Ver esta filial">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"></path><path d="M5 21V9l7-5 7 5v12"></path><path d="M10 21v-6h4v6"></path></svg>
+                    <span>${escaparHtml(i.nombre)}</span>
+                </div>`));
+        }
         if (typeof cerrarSidebarAlHacerClick === 'function') cerrarSidebarAlHacerClick();
     }
 
