@@ -153,8 +153,10 @@ async function cargarPrimerosPasos() {
     const boton = document.getElementById('fabInscripcion');
     if (!boton) return;
     clearTimeout(temporizadorPasos);
+    await esperarConfig();
     // Para el super administrador, es la inscripción de la iglesia que tiene elegida
-    if (!['admin', 'superadmin'].includes(localStorage.getItem('usuarioRol'))) {
+    // El encargado de una central, dentro de una filial, también la maneja (aunque entre como monitor)
+    if (!['admin', 'superadmin'].includes(localStorage.getItem('usuarioRol')) && !(APP_CONFIG && APP_CONFIG.enFilial)) {
         boton.hidden = true;
         pasosDibujados = '';
         return;
@@ -207,7 +209,7 @@ function dibujarPrimerosPasos(datos) {
     const vacia = datos.integrantes === 0;
     // Sin enlace, solo el super administrador puede habilitarlo
     const esSuper = localStorage.getItem('usuarioRol') === 'superadmin';
-    const puedeHabilitar = esSuper && !datos.token;
+    const puedeHabilitar = (esSuper || APP_CONFIG.enFilial) && !datos.token;
     const hayAlgo = !!datos.token || puedeHabilitar || pendientes.length > 0;
     boton.hidden = !hayAlgo;
     if (!hayAlgo) cerrarModal('modalInscripcion');
@@ -275,7 +277,8 @@ async function habilitarEnlaceDesdeInicio() {
     const boton = document.getElementById('pasosHabilitar');
     boton.disabled = true;
     try {
-        const r = await fetch(`${API_URL}/iglesias/${APP_CONFIG.id}/enlace-inscripcion`, {
+        const ruta = APP_CONFIG.enFilial && localStorage.getItem('usuarioRol') !== 'superadmin' ? '/inscripciones/habilitar' : `/iglesias/${APP_CONFIG.id}/enlace-inscripcion`;
+        const r = await fetch(`${API_URL}${ruta}`, {
             method: 'POST',
             headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
         });

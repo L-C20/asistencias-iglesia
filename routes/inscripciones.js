@@ -7,8 +7,8 @@ const express = require('express');
 const QRCode = require('qrcode');
 const db = require('../database');
 const mov = require('../movimientos');
-const { verifyToken, verificarAdmin } = require('../middleware/auth');
-const { configDeIglesia, SELECT_IGLESIA, columnaSeccion, normalizarDni, normalizarTelefono, normalizarRindio, normalizarFechaNacimiento } = require('../config');
+const { verifyToken, ROLES_ADMIN } = require('../middleware/auth');
+const { nuevoCodigo, configDeIglesia, SELECT_IGLESIA, columnaSeccion, normalizarDni, normalizarTelefono, normalizarRindio, normalizarFechaNacimiento } = require('../config');
 const router = express.Router();
 
 // Tope de pendientes por iglesia, para que un enlace filtrado no llene la tabla
@@ -105,6 +105,41 @@ router.post('/formulario/:token', async (req, res) => {
 });
 
 // ---------- Panel del encargado ----------
+
+// El encargado de una iglesia central, mientras está dentro de una de sus filiales
+// (entra como monitor), también maneja las inscripciones de esa filial.
+async function esEncargadoDeLaFilial(req) {
+  const r = await db.query(
+    `SELECT 1 FROM usuarios u JOIN iglesias f ON f.madre_id = u.iglesia_id
+     WHERE u.id = $1 AND u.activo = true AND u.rol = 'admin' AND f.id = $2 AND f.es_filial = true`,
+    [req.user.id, req.user.iglesia_id]
+  );
+  return r.rows.length > 0;
+}
+
+async function verificarAdmin(req, res, next) {
+  try {
+    if (ROLES_ADMIN.includes(req.user.rol) || await esEncargadoDeLaFilial(req)) return next();
+    res.status(403).json({ error: 'Acceso denegado: Solo administradores' });
+  } catch (error) {
+    res.status(500).json({ error: 'Error en el servidor' });
+  }
+}
+
+// Habilita el enlace de la filial en la que está el encargado de la central - POST /api/inscripciones/habilitar
+router.post('/habilitar', verifyToken, async (req, res) => {
+  try {
+    if (!(await esEncargadoDeLaFilial(req))) return res.status(403).json({ error: 'Solo el encargado de la iglesia central puede habilitarlo' });
+    const r = await db.query(
+      'UPDATE iglesias SET token_inscripcion = COALESCE(token_inscripcion, $1) WHERE id = $2 RETURNING token_inscripcion',
+      [nuevoCodigo(), req.user.iglesia_id]
+    );
+    await mov.registrar({ quien: req.user, iglesiaId: req.user.iglesia_id, categoria: 'iglesias', accion: 'Generó el enlace de inscripción' });
+    res.json({ success: true, token: r.rows[0].token_inscripcion });
+  } catch (error) {
+    res.status(500).json({ error: 'Error en el servidor' });
+  }
+});
 
 // Pendientes de la iglesia y su enlace - GET /api/inscripciones
 router.get('/', verifyToken, verificarAdmin, async (req, res) => {
