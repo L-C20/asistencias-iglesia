@@ -426,10 +426,8 @@ async function guardarNuevoUsuario() {
 
 // ===== FILIALES CREADAS JUNTO CON LA CENTRAL =====
 function actualizarBloqueFiliales() {
-    const modal = document.getElementById('modalIglesia');
     const nueva = !document.getElementById('iglesiaId').value;
-    const esCentral = !document.getElementById('iglesiaMadre').value;
-    const visible = esSuperadmin && nueva && esCentral;
+    const visible = esSuperadmin && nueva;
     document.getElementById('bloqueTieneFiliales').hidden = !visible;
     if (!visible) {
         document.getElementById('iglesiaTieneFiliales').checked = false;
@@ -465,11 +463,6 @@ function leerFilialesDelFormulario() {
         admin_password: f.querySelector('.filial-password').value
     }));
 }
-
-document.addEventListener('DOMContentLoaded', () => {
-    const sel = document.getElementById('iglesiaMadre');
-    if (sel) sel.addEventListener('change', actualizarBloqueFiliales);
-});
 
 // ===== USUARIOS POR APROBAR (solo super administrador) =====
 async function cargarUsuariosPendientes() {
@@ -708,12 +701,6 @@ function abrirModalIglesia(id) {
     document.getElementById('iglesiaGrupoCoro').checked = tiene('coro');
 
     document.getElementById('iglesiaBautismos').checked = editando ? iglesia.bautismos === true : false;
-    document.getElementById('bloqueFilial').hidden = !esSuperadmin;
-    const selMadre = document.getElementById('iglesiaMadre');
-    selMadre.innerHTML = '<option value="">Ninguna (es una iglesia central)</option>' +
-        iglesiasCargadas.filter(i => !i.esFilial && (!editando || i.id !== iglesia.id))
-            .map(i => `<option value="${i.id}">${escaparHtml(i.nombre)}</option>`).join('');
-    selMadre.value = editando && iglesia.madreId ? String(iglesia.madreId) : '';
     // El máximo de usuarios lo fija solo el super administrador; una iglesia nueva arranca con 3
     document.getElementById('bloqueMaxUsuarios').hidden = !esSuperadmin;
     document.getElementById('iglesiaMaxUsuarios').value = editando ? (iglesia.maxUsuarios === null || iglesia.maxUsuarios === undefined ? '' : iglesia.maxUsuarios) : 3;
@@ -787,7 +774,6 @@ async function guardarIglesia(e) {
         const max = maxTexto === '' ? null : Number(maxTexto);
         if (max !== null && (!Number.isInteger(max) || max < 1 || max > 200)) { mostrarToast('El máximo de usuarios debe ser un número de 1 a 200', 'error'); return; }
         datos.max_usuarios = max;
-        datos.madre_id = document.getElementById('iglesiaMadre').value || null;
     }
 
     if (!datos.nombre) { mostrarToast('Poné el nombre de la iglesia', 'error'); return; }
