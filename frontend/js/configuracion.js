@@ -441,8 +441,8 @@ function alternarFiliales() {
     if (activo && document.querySelectorAll('#listaFiliales .fila-filial').length === 0) agregarFilaFilial();
 }
 
-function agregarFilaFilial() {
-    const lista = document.getElementById('listaFiliales');
+function agregarFilaFilial(idLista) {
+    const lista = document.getElementById(typeof idLista === 'string' ? idLista : 'listaFiliales');
     const fila = document.createElement('div');
     fila.className = 'fila-filial';
     fila.innerHTML = `
@@ -456,12 +456,53 @@ function agregarFilaFilial() {
     lista.appendChild(fila);
 }
 
-function leerFilialesDelFormulario() {
-    return [...document.querySelectorAll('#listaFiliales .fila-filial')].map(f => ({
+function leerFilialesDelFormulario(idLista = 'listaFiliales') {
+    return [...document.querySelectorAll(`#${idLista} .fila-filial`)].map(f => ({
         nombre: f.querySelector('.filial-nombre').value.trim(),
         admin_usuario: f.querySelector('.filial-usuario').value.trim(),
         admin_password: f.querySelector('.filial-password').value
     }));
+}
+
+// Sumar filiales a una central que ya existe
+function abrirModalAgregarFiliales(id) {
+    const central = iglesiasCargadas.find(i => i.id === id);
+    if (!central) return;
+    document.getElementById('agregarFilialesCentralId').value = id;
+    document.getElementById('tituloAgregarFiliales').textContent = `Agregar filiales a ${central.nombre}`;
+    document.getElementById('listaFilialesExtra').innerHTML = '';
+    agregarFilaFilial('listaFilialesExtra');
+    document.getElementById('modalAgregarFiliales').classList.add('show');
+}
+
+async function guardarFilialesExtra() {
+    const id = document.getElementById('agregarFilialesCentralId').value;
+    const filiales = leerFilialesDelFormulario('listaFilialesExtra');
+    if (filiales.length === 0) { mostrarToast('Agregá al menos una filial', 'error'); return; }
+    for (const f of filiales) {
+        if (!f.nombre) { mostrarToast('Poné el nombre de cada filial', 'error'); return; }
+        if (!f.admin_usuario) { mostrarToast(`Indicá el usuario del referente de ${f.nombre}`, 'error'); return; }
+        if (f.admin_password.length < 6) { mostrarToast(`La contraseña de ${f.nombre} debe tener al menos 6 caracteres`, 'error'); return; }
+    }
+    const boton = document.getElementById('btnGuardarFiliales');
+    boton.disabled = true;
+    try {
+        const r = await fetch(`${API_URL}/iglesias/${id}/filiales`, {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ filiales })
+        });
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok) { mostrarToast(data.error || 'Ocurrió un error', 'error'); return; }
+        cerrarModal('modalAgregarFiliales');
+        mostrarToast(filiales.length === 1 ? 'Filial creada' : `${filiales.length} filiales creadas`, 'success');
+        if (typeof cargarConfigApp === 'function') cargarConfigApp();
+        await cargarIglesias();
+    } catch (e) {
+        mostrarToast('No se pudo crear la filial', 'error');
+    } finally {
+        boton.disabled = false;
+    }
 }
 
 // ===== USUARIOS POR APROBAR (solo super administrador) =====
@@ -542,6 +583,7 @@ function renderizarTablaIglesias(iglesias) {
                 ${escaparHtml(i.nombre)}
                 ${i.id === APP_CONFIG.id ? '<span class="badge badge-admin">actual</span>' : ''}
                 ${i.activa ? '' : '<span class="badge badge-danger">baja</span>'}
+                ${i.madreId ? `<span class="badge badge-grupo" title="Filial de ${escaparHtml((iglesias.find(m => m.id === i.madreId) || {}).nombre || '')}">filial de ${escaparHtml((iglesias.find(m => m.id === i.madreId) || {}).nombre || '')}</span>` : ''}
             </td>
             <td class="celda-detalle">${escaparHtml(i.departamento) || '—'}</td>
             <td class="celda-detalle">${escaparHtml(i.anciano) || '—'}</td>
@@ -550,6 +592,9 @@ function renderizarTablaIglesias(iglesias) {
             <td class="celda-detalle">${i.integrantes}</td>
             <td class="celda-detalle">${i.usuarios}</td>
             <td class="celda-acciones">
+                ${i.esFilial ? '' : `<button class="btn btn-sm" onclick="abrirModalAgregarFiliales(${i.id})" title="Agregar filiales a esta iglesia">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"></path><path d="M5 21V9l7-5 7 5v12"></path><line x1="12" y1="12" x2="12" y2="18"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg>
+                </button>`}
                 <button class="btn btn-sm" onclick="abrirModalIglesia(${i.id})" title="Editar">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>

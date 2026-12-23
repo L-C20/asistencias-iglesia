@@ -1128,6 +1128,25 @@
         </div>
     </div>
 
+    <div id="modalAgregarFiliales" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span id="tituloAgregarFiliales">Agregar filiales</span>
+                <button class="modal-close" onclick="cerrarModal('modalAgregarFiliales')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="agregarFilialesCentralId">
+                <p class="ayuda-campo">Nacen con los mismos grupos y días de la central (después se ajustan una por una). Cada filial necesita el usuario de su referente.</p>
+                <div id="listaFilialesExtra"></div>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="agregarFilaFilial('listaFilialesExtra')">+ Agregar filial</button>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="cerrarModal('modalAgregarFiliales')">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="btnGuardarFiliales" onclick="guardarFilialesExtra()">Crear filiales</button>
+            </div>
+        </div>
+    </div>
+
     <div id="modalEditarUsuario" class="modal">
         <div class="modal-content">
             <div class="modal-header">
