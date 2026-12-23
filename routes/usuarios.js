@@ -35,7 +35,7 @@ router.get('/', verifyToken, verificarAdmin, async (req, res) => {
   try {
     // El super administrador aparece en la lista solo para sí mismo
     const result = await db.query(
-      `SELECT id, usuario, rol, activo, fecha_creacion, COALESCE(ver_todas_iglesias, false) AS ver_todas_iglesias, COALESCE(aprobado, true) AS aprobado
+      `SELECT id, usuario, rol, activo, fecha_creacion, COALESCE(ver_todas_iglesias, false) AS ver_todas_iglesias, COALESCE(ver_filiales, false) AS ver_filiales, COALESCE(aprobado, true) AS aprobado
        FROM usuarios
        WHERE iglesia_id = $1 AND (rol <> 'superadmin' OR id = $2)
        ORDER BY fecha_creacion DESC`,
@@ -126,7 +126,8 @@ router.get('/perfil/actual', verifyToken, async (req, res) => {
       return res.status(404).json({ error: 'Usuario no encontrado' });
     }
 
-    res.json(result.rows[0]);
+    // Dentro de una filial el rol y la iglesia son los del token (monitor), no los propios
+    res.json({ ...result.rows[0], rol: req.user.rol, iglesia_id: req.user.iglesia_id });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -163,6 +164,7 @@ router.post('/crear', verifyToken, verificarAdmin, async (req, res) => {
 
     // El permiso de ver otras iglesias solo lo puede dar el super administrador
     const verTodas = req.user.rol === 'superadmin' && req.body.ver_todas_iglesias === true;
+    const verFiliales = req.user.rol === 'superadmin' && req.body.ver_filiales === true;
 
     // Lo que crea un admin de iglesia queda pendiente de aprobación (salvo iglesias exentas)
     let aprobado = true;
@@ -173,10 +175,10 @@ router.post('/crear', verifyToken, verificarAdmin, async (req, res) => {
 
     const hash = await bcrypt.hash(password, 10);
     const result = await db.query(
-      `INSERT INTO usuarios (usuario, password, rol, activo, iglesia_id, ver_todas_iglesias, aprobado, creado_por)
-       VALUES ($1, $2, $3, true, $4, $5, $6, $7)
-       RETURNING id, usuario, rol, activo, fecha_creacion, ver_todas_iglesias, aprobado`,
-      [usuario, hash, rol, req.user.iglesia_id, verTodas, aprobado, req.user.usuario]
+      `INSERT INTO usuarios (usuario, password, rol, activo, iglesia_id, ver_todas_iglesias, aprobado, creado_por, ver_filiales)
+       VALUES ($1, $2, $3, true, $4, $5, $6, $7, $8)
+       RETURNING id, usuario, rol, activo, fecha_creacion, ver_todas_iglesias, ver_filiales, aprobado`,
+      [usuario, hash, rol, req.user.iglesia_id, verTodas, aprobado, req.user.usuario, verFiliales]
     );
 
     console.log('✅ Usuario creado:', usuario);
@@ -243,6 +245,11 @@ router.put('/:id', verifyToken, verificarAdmin, async (req, res) => {
       cambios.push(`ver_todas_iglesias = $${values.length}`);
     }
 
+    if (req.body.ver_filiales !== undefined && req.user.rol === 'superadmin') {
+      values.push(req.body.ver_filiales === true);
+      cambios.push(`ver_filiales = $${values.length}`);
+    }
+
     if (cambios.length === 0) {
       return res.json({ id: objetivo.id, usuario: objetivo.usuario, rol: objetivo.rol });
     }
@@ -250,7 +257,7 @@ router.put('/:id', verifyToken, verificarAdmin, async (req, res) => {
     values.push(id);
     const result = await db.query(
       `UPDATE usuarios SET ${cambios.join(', ')} WHERE id = $${values.length}
-       RETURNING id, usuario, rol, activo, ver_todas_iglesias`,
+       RETURNING id, usuario, rol, activo, ver_todas_iglesias, ver_filiales`,
       values
     );
 
@@ -260,6 +267,7 @@ router.put('/:id', verifyToken, verificarAdmin, async (req, res) => {
     if (rol !== undefined && rol !== objetivo.rol && objetivo.id !== req.user.id) partes.push(`rol: ${rol === 'admin' ? 'Admin' : 'Monitor'}`);
     if (activo !== undefined) partes.push(activo ? 'activado' : 'desactivado');
     if (req.body.ver_todas_iglesias !== undefined && req.user.rol === 'superadmin') partes.push(req.body.ver_todas_iglesias === true ? 'supervisión general: sí' : 'supervisión general: no');
+    if (req.body.ver_filiales !== undefined && req.user.rol === 'superadmin') partes.push(req.body.ver_filiales === true ? 'filiales: sí' : 'filiales: no');
     await mov.registrar({ quien: req.user, iglesiaId: req.user.iglesia_id, categoria: 'usuarios', accion: 'Modificó un usuario', detalle: `${objetivo.usuario}${partes.length ? ' · ' + partes.join(' · ') : ''}` });
     res.json(result.rows[0]);
   } catch (error) {

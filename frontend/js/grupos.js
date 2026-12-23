@@ -57,6 +57,22 @@ async function cambiarIglesia(id) {
     }
 }
 
+// Encargado de la iglesia madre: pasa a una filial como monitor, o vuelve a la suya
+async function pasarDeIglesia(ruta) {
+    try {
+        const r = await fetch(`${API_URL}/auth/${ruta}`, { method: 'POST', headers: { 'Authorization': `Bearer ${token}` } });
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(data.error || 'No se pudo cambiar de iglesia');
+        localStorage.setItem('token', data.token);
+        localStorage.setItem('usuarioRol', data.rol);
+        location.reload();
+    } catch (e) {
+        mostrarError(e.message);
+    }
+}
+function entrarFilial(id) { pasarDeIglesia(`entrar-filial/${id}`); }
+function volverAMiIglesia() { pasarDeIglesia('volver-propia'); }
+
 // Para meter texto cargado por usuarios dentro de innerHTML
 function escaparHtml(s) {
     return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -327,11 +343,20 @@ function aplicarConfigEnPantalla() {
         resto.forEach(g => fin.before(itemDeGrupo(g)));
 
         // Filiales: solo las ve el super administrador, y solo si marcó alguna al dar de alta una iglesia
-        const filiales = APP_CONFIG.esSuperadmin ? (APP_CONFIG.iglesias || []).filter(i => i.es_filial && i.activa !== false) : [];
+        // El encargado de la iglesia madre (permiso "filiales") las ve también y entra como monitor
+        const filiales = APP_CONFIG.esSuperadmin
+            ? (APP_CONFIG.iglesias || []).filter(i => i.es_filial && i.activa !== false)
+            : (APP_CONFIG.filiales || []);
+        const entrar = APP_CONFIG.esSuperadmin ? 'cambiarIglesia' : 'entrarFilial';
         if (filiales.length) {
             agregar('', 'Filiales', 'menu-titulo');
+            if (APP_CONFIG.enFilial) agregar('',
+                `<div class="sidebar-menu-item" onclick="volverAMiIglesia()" title="Volver a su iglesia">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                    <span>Volver a mi iglesia</span>
+                </div>`);
             filiales.forEach(i => agregar('',
-                `<div class="sidebar-menu-item"${i.id === APP_CONFIG.id ? ' aria-current="true"' : ''} onclick="cambiarIglesia(${i.id})" title="Trabajar sobre esta filial">
+                `<div class="sidebar-menu-item"${i.id === APP_CONFIG.id ? ' aria-current="true"' : ''} onclick="${entrar}(${i.id})" title="Ver esta filial">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"></path><path d="M5 21V9l7-5 7 5v12"></path><path d="M10 21v-6h4v6"></path></svg>
                     <span>${escaparHtml(i.nombre)}</span>
                 </div>`));

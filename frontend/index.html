@@ -1113,6 +1113,10 @@
                     <label class="casilla"><input type="checkbox" id="nuevoUsuarioVerTodas"> <span>Puede ver la asistencia de todas las iglesias</span></label>
                     <p class="ayuda-campo">Solo lectura: ve los reportes de las demás iglesias, sin poder cargar ni modificar nada.</p>
                 </div>
+                <div class="form-group permiso-todas" id="bloqueFilialesNuevo" hidden>
+                    <label class="casilla"><input type="checkbox" id="nuevoUsuarioFiliales"> <span>Puede ver y tomar asistencia en las filiales</span></label>
+                    <p class="ayuda-campo">Para el encargado de la iglesia madre: entra a cada filial como monitor.</p>
+                </div>
             </div>
             <div class="modal-footer">
                 <button class="btn btn-secondary" onclick="cerrarModal('modalNuevoUsuario')">Cancelar</button>
@@ -1151,6 +1155,9 @@
                 <div class="form-group permiso-todas" id="bloqueVerTodasEditar" hidden>
                     <label class="casilla"><input type="checkbox" id="usuarioEditarVerTodas"> <span>Puede ver la asistencia de todas las iglesias</span></label>
                     <p class="ayuda-campo">Solo lectura: ve los reportes de las demás iglesias, sin poder cargar ni modificar nada.</p>
+                </div>
+                <div class="form-group permiso-todas" id="bloqueFilialesEditar" hidden>
+                    <label class="casilla"><input type="checkbox" id="usuarioEditarFiliales"> <span>Puede ver y tomar asistencia en las filiales</span></label>
                 </div>
                 <div class="form-group">
                     <label>Nueva contraseña:</label>

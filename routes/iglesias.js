@@ -38,6 +38,16 @@ router.get('/actual', verifyToken, async (req, res) => {
       respuesta.iglesias = todas.rows;
     }
 
+    // Encargado de la iglesia madre: las filiales a las que puede pasar
+    if (!respuesta.esSuperadmin) {
+      const propio = await db.query('SELECT iglesia_id, COALESCE(ver_filiales, false) AS ver_filiales FROM usuarios WHERE id = $1 AND activo = true', [req.user.id]);
+      if (propio.rows[0] && propio.rows[0].ver_filiales) {
+        const f = await db.query('SELECT id, nombre FROM iglesias WHERE es_filial = true AND activa <> false ORDER BY nombre');
+        respuesta.filiales = f.rows;
+        respuesta.enFilial = propio.rows[0].iglesia_id !== req.user.iglesia_id;
+      }
+    }
+
     res.json(respuesta);
   } catch (error) {
     console.error('Error obteniendo iglesia actual:', error);

@@ -149,6 +149,7 @@ function renderizarTablaUsuarios(usuarios) {
             <td class="celda-nombre">
                 ${escaparHtml(usuario.usuario)}
                 ${usuario.ver_todas_iglesias ? '<span class="badge badge-admin" title="Puede consultar la asistencia de todas las iglesias (solo lectura)">Supervisión general</span>' : ''}
+                ${usuario.ver_filiales ? '<span class="badge badge-admin" title="Puede ver y tomar asistencia en las filiales">Filiales</span>' : ''}
             </td>
             <td class="celda-detalle">
                 <span class="badge badge-${usuario.rol}">
@@ -161,7 +162,7 @@ function renderizarTablaUsuarios(usuarios) {
                     : `<span class="badge ${usuario.activo ? 'badge-success' : 'badge-danger'}">${usuario.activo ? 'Activo' : 'Inactivo'}</span>`}
             </td>
             <td class="celda-acciones">
-                <button class="btn btn-sm" onclick="abrirModalEditarUsuario(${usuario.id}, this.dataset.usuario, '${usuario.rol}', ${usuario.activo}, ${!!usuario.ver_todas_iglesias})" data-usuario="${escaparHtml(usuario.usuario)}" title="Editar">
+                <button class="btn btn-sm" onclick="abrirModalEditarUsuario(${usuario.id}, this.dataset.usuario, '${usuario.rol}', ${usuario.activo}, ${!!usuario.ver_todas_iglesias}, ${!!usuario.ver_filiales})" data-usuario="${escaparHtml(usuario.usuario)}" title="Editar">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
                         <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
@@ -188,7 +189,7 @@ function renderizarTablaUsuarios(usuarios) {
 }
 
 // ===== ABRIR MODAL EDITAR USUARIO =====
-function abrirModalEditarUsuario(id, usuario, rol, activo, verTodas) {
+function abrirModalEditarUsuario(id, usuario, rol, activo, verTodas, verFiliales) {
     const modal = document.getElementById('modalEditarUsuario');
     if (!modal) {
         console.error('❌ Modal editar usuario no encontrado');
@@ -202,6 +203,8 @@ function abrirModalEditarUsuario(id, usuario, rol, activo, verTodas) {
     // El permiso de ver todas las iglesias solo lo maneja el super administrador
     document.getElementById('bloqueVerTodasEditar').hidden = !esSuperadmin;
     document.getElementById('usuarioEditarVerTodas').checked = !!verTodas;
+    document.getElementById('bloqueFilialesEditar').hidden = !esSuperadmin;
+    document.getElementById('usuarioEditarFiliales').checked = !!verFiliales;
 
     // Nadie se cambia el rol ni se desactiva a sí mismo
     const esYo = usuarioActual && id === usuarioActual.id;
@@ -283,7 +286,10 @@ async function guardarUsuarioEditado() {
         // Sobre uno mismo solo se manda el nombre (rol y estado van deshabilitados)
         const esYo = usuarioActual && Number(id) === usuarioActual.id;
         const datos = esYo ? { usuario } : { usuario, rol, activo };
-        if (esSuperadmin) datos.ver_todas_iglesias = document.getElementById('usuarioEditarVerTodas').checked;
+        if (esSuperadmin) {
+            datos.ver_todas_iglesias = document.getElementById('usuarioEditarVerTodas').checked;
+            datos.ver_filiales = document.getElementById('usuarioEditarFiliales').checked;
+        }
 
         const response = await fetch(`${API_URL}/usuarios/${id}`, {
             method: 'PUT',
@@ -369,6 +375,8 @@ function abrirModalNuevoUsuario() {
     document.getElementById('nuevoUsuarioRol').value = 'operario';
     document.getElementById('bloqueVerTodasNuevo').hidden = !esSuperadmin;
     document.getElementById('nuevoUsuarioVerTodas').checked = false;
+    document.getElementById('bloqueFilialesNuevo').hidden = !esSuperadmin;
+    document.getElementById('nuevoUsuarioFiliales').checked = false;
 
     modal.classList.add('show');
 }
@@ -394,7 +402,8 @@ async function guardarNuevoUsuario() {
             },
             body: JSON.stringify({
                 usuario, password, rol,
-                ver_todas_iglesias: esSuperadmin && document.getElementById('nuevoUsuarioVerTodas').checked
+                ver_todas_iglesias: esSuperadmin && document.getElementById('nuevoUsuarioVerTodas').checked,
+                ver_filiales: esSuperadmin && document.getElementById('nuevoUsuarioFiliales').checked
             })
         });
 
