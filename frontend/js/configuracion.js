@@ -767,6 +767,8 @@ async function guardarIglesia(e) {
 
         cerrarModal('modalIglesia');
         mostrarToast(id ? 'Iglesia actualizada' : `Iglesia ${datos.nombre} creada`, 'success');
+        // El menú lateral (Filiales) y el selector de iglesias se rearman con lo nuevo
+        if (typeof cargarConfigApp === 'function') cargarConfigApp();
 
         if (!id && solicitudDeAlta && data.iglesia) {
             await resolverSolicitud(solicitudDeAlta, 'aprobada', data.iglesia.id);
