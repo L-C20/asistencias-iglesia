@@ -118,6 +118,26 @@ router.post('/', verifyToken, verificarSuperadmin, async (req, res) => {
   const adminUsuario = String(req.body.admin_usuario || '').trim();
   const adminPassword = String(req.body.admin_password || '');
 
+  // Filiales que se crean junto con esta iglesia: { nombre, admin_usuario, admin_password }
+  const filiales = Array.isArray(req.body.filiales) ? req.body.filiales.map(f => ({
+    nombre: String((f && f.nombre) || '').trim(),
+    usuario: String((f && f.admin_usuario) || '').trim(),
+    password: String((f && f.admin_password) || '')
+  })) : [];
+  if (filiales.length > 0 && madreId) return res.status(400).json({ error: 'Una filial no puede tener filiales' });
+  if (filiales.length > 20) return res.status(400).json({ error: 'Máximo 20 filiales por vez' });
+  for (const f of filiales) {
+    if (!f.nombre) return res.status(400).json({ error: 'Poné el nombre de cada filial' });
+    if (!f.usuario) return res.status(400).json({ error: `Indicá el usuario del referente de ${f.nombre}` });
+    if (f.password.length < LARGO_MINIMO_PASSWORD) {
+      return res.status(400).json({ error: `La contraseña de ${f.nombre} debe tener al menos ${LARGO_MINIMO_PASSWORD} caracteres` });
+    }
+  }
+  const usuariosNuevos = [adminUsuario, ...filiales.map(f => f.usuario)].map(u => u.toLowerCase());
+  if (new Set(usuariosNuevos).size !== usuariosNuevos.length) return res.status(400).json({ error: 'Hay usuarios repetidos en el formulario' });
+  const nombresNuevos = [nombre, ...filiales.map(f => f.nombre)].map(n => n.toLowerCase());
+  if (new Set(nombresNuevos).size !== nombresNuevos.length) return res.status(400).json({ error: 'Hay iglesias con el mismo nombre en el formulario' });
+
   if (!nombre) return res.status(400).json({ error: 'El nombre de la iglesia es requerido' });
   if (grupos.length === 0) return res.status(400).json({ error: 'Elegí al menos un grupo (orquesta o coro)' });
   if (diasCulto.length === 0) return res.status(400).json({ error: 'Elegí al menos un día de culto' });
@@ -131,10 +151,10 @@ router.post('/', verifyToken, verificarSuperadmin, async (req, res) => {
   try {
     await client.query('BEGIN');
 
-    const existente = await client.query('SELECT id FROM usuarios WHERE LOWER(usuario) = LOWER($1)', [adminUsuario]);
+    const existente = await client.query('SELECT usuario FROM usuarios WHERE LOWER(usuario) = ANY($1::text[])', [usuariosNuevos]);
     if (existente.rows.length > 0) {
       await client.query('ROLLBACK');
-      return res.status(400).json({ error: 'Ese usuario ya existe' });
+      return res.status(400).json({ error: `El usuario ${existente.rows[0].usuario} ya existe` });
     }
 
     const iglesia = await client.query(
@@ -148,6 +168,20 @@ router.post('/', verifyToken, verificarSuperadmin, async (req, res) => {
       'INSERT INTO usuarios (usuario, password, rol, nombre_completo, iglesia_id) VALUES ($1, $2, $3, $4, $5)',
       [adminUsuario, hash, 'admin', adminUsuario, iglesia.rows[0].id]
     );
+
+    // Las filiales nacen con los grupos, días y bautismos de la central; después se ajustan una por una
+    for (const f of filiales) {
+      const fi = await client.query(
+        `INSERT INTO iglesias (nombre, departamento, anciano, grupos, dias_culto, bautismos, dias_ensayo, max_usuarios, es_filial, madre_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, true, $9) RETURNING id`,
+        [f.nombre, departamento, anciano, grupos.join(','), diasCulto.join(','), req.body.bautismos === true, diasEnsayo.join(','), maxUsuarios === undefined ? 3 : maxUsuarios, iglesia.rows[0].id]
+      );
+      await client.query(
+        'INSERT INTO usuarios (usuario, password, rol, nombre_completo, iglesia_id) VALUES ($1, $2, $3, $4, $5)',
+        [f.usuario, await bcrypt.hash(f.password, 10), 'admin', f.usuario, fi.rows[0].id]
+      );
+      await mov.registrar({ quien: req.user, iglesiaId: fi.rows[0].id, categoria: 'iglesias', accion: 'Creó una filial', detalle: `${f.nombre} · de ${nombre} · referente: ${f.usuario}` });
+    }
 
     await client.query('COMMIT');
     console.log(`⛪ Iglesia creada: ${nombre} (${grupos.join(', ')}) · admin: ${adminUsuario}`);

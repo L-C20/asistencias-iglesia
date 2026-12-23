@@ -424,6 +424,53 @@ async function guardarNuevoUsuario() {
     }
 }
 
+// ===== FILIALES CREADAS JUNTO CON LA CENTRAL =====
+function actualizarBloqueFiliales() {
+    const modal = document.getElementById('modalIglesia');
+    const nueva = !document.getElementById('iglesiaId').value;
+    const esCentral = !document.getElementById('iglesiaMadre').value;
+    const visible = esSuperadmin && nueva && esCentral;
+    document.getElementById('bloqueTieneFiliales').hidden = !visible;
+    if (!visible) {
+        document.getElementById('iglesiaTieneFiliales').checked = false;
+        document.getElementById('bloqueListaFiliales').hidden = true;
+    }
+}
+
+function alternarFiliales() {
+    const activo = document.getElementById('iglesiaTieneFiliales').checked;
+    document.getElementById('bloqueListaFiliales').hidden = !activo;
+    if (activo && document.querySelectorAll('#listaFiliales .fila-filial').length === 0) agregarFilaFilial();
+}
+
+function agregarFilaFilial() {
+    const lista = document.getElementById('listaFiliales');
+    const fila = document.createElement('div');
+    fila.className = 'fila-filial';
+    fila.innerHTML = `
+        <div class="fila-filial-cabecera">
+            <strong>Filial ${lista.children.length + 1}</strong>
+            <button type="button" class="btn btn-sm btn-danger" onclick="this.closest('.fila-filial').remove()" title="Quitar">Quitar</button>
+        </div>
+        <div class="form-group"><label>Nombre de la filial:</label><input type="text" class="filial-nombre" placeholder="Ej.: Filial Norte"></div>
+        <div class="form-group"><label>Usuario del referente:</label><input type="text" class="filial-usuario" autocapitalize="none" autocorrect="off" spellcheck="false"></div>
+        <div class="form-group"><label>Contraseña:</label><input type="text" class="filial-password" placeholder="Mínimo 6 caracteres" autocomplete="off"></div>`;
+    lista.appendChild(fila);
+}
+
+function leerFilialesDelFormulario() {
+    return [...document.querySelectorAll('#listaFiliales .fila-filial')].map(f => ({
+        nombre: f.querySelector('.filial-nombre').value.trim(),
+        admin_usuario: f.querySelector('.filial-usuario').value.trim(),
+        admin_password: f.querySelector('.filial-password').value
+    }));
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    const sel = document.getElementById('iglesiaMadre');
+    if (sel) sel.addEventListener('change', actualizarBloqueFiliales);
+});
+
 // ===== USUARIOS POR APROBAR (solo super administrador) =====
 async function cargarUsuariosPendientes() {
     const cont = document.getElementById('usuariosPendientes');
@@ -674,6 +721,11 @@ function abrirModalIglesia(id) {
     renderDiasEnsayo(editando ? iglesia.diasEnsayo : []);
 
     document.getElementById('bloqueAdminIglesia').hidden = editando;
+    // Crear las filiales junto con la central: solo al dar de alta una iglesia que no es filial
+    document.getElementById('iglesiaTieneFiliales').checked = false;
+    document.getElementById('listaFiliales').innerHTML = '';
+    document.getElementById('bloqueListaFiliales').hidden = true;
+    actualizarBloqueFiliales();
     document.getElementById('iglesiaAdminUsuario').value = '';
     document.getElementById('iglesiaAdminPassword').value = '';
     document.getElementById('bloqueActivaIglesia').hidden = !editando;
@@ -752,6 +804,16 @@ async function guardarIglesia(e) {
         datos.admin_password = document.getElementById('iglesiaAdminPassword').value;
         if (!datos.admin_usuario) { mostrarToast('Indicá el usuario administrador de la iglesia', 'error'); return; }
         if (datos.admin_password.length < 6) { mostrarToast('La contraseña debe tener al menos 6 caracteres', 'error'); return; }
+        if (document.getElementById('iglesiaTieneFiliales').checked) {
+            const filiales = leerFilialesDelFormulario();
+            if (filiales.length === 0) { mostrarToast('Agregá al menos una filial o destildá "tiene filiales"', 'error'); return; }
+            for (const f of filiales) {
+                if (!f.nombre) { mostrarToast('Poné el nombre de cada filial', 'error'); return; }
+                if (!f.admin_usuario) { mostrarToast(`Indicá el usuario del referente de ${f.nombre}`, 'error'); return; }
+                if (f.admin_password.length < 6) { mostrarToast(`La contraseña de ${f.nombre} debe tener al menos 6 caracteres`, 'error'); return; }
+            }
+            datos.filiales = filiales;
+        }
     }
 
     const boton = document.getElementById('btnGuardarIglesia');

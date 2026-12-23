@@ -1053,6 +1053,15 @@
                         <div class="casillas-dias" id="iglesiaDiasEnsayo"></div>
                     </div>
 
+                    <div id="bloqueTieneFiliales" hidden>
+                        <label class="casilla"><input type="checkbox" id="iglesiaTieneFiliales" onchange="alternarFiliales()"> <span>Esta iglesia tiene filiales</span></label>
+                        <div id="bloqueListaFiliales" hidden>
+                            <p class="ayuda-campo">Se crean junto con la iglesia, con sus mismos grupos y días (después se ajustan una por una). Cada filial necesita el usuario de su referente.</p>
+                            <div id="listaFiliales"></div>
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="agregarFilaFilial()">+ Agregar filial</button>
+                        </div>
+                    </div>
+
                     <div id="bloqueAdminIglesia">
                         <p class="subtitulo-bloque">Primer administrador de la iglesia</p>
                         <p class="ayuda-campo">Con este usuario entran y crean el resto de los usuarios e integrantes.</p>

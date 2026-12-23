@@ -3219,3 +3219,6 @@ body.rol-monitor .solo-admin { display: none !important; }
 .solicitud-acciones { display: flex; gap: 8px; }
 
 .sidebar-menu-item[aria-current="true"] span { color: var(--menu-dorado); font-weight: 600; }
+
+.fila-filial { border: 1px solid var(--borde, #e5e5e5); border-radius: 8px; padding: 12px; margin: 10px 0; }
+.fila-filial-cabecera { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
