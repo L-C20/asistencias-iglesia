@@ -342,12 +342,11 @@ function aplicarConfigEnPantalla() {
         }
         resto.forEach(g => fin.before(itemDeGrupo(g)));
 
-        // Filiales: solo las ve el super administrador, y solo si marcó alguna al dar de alta una iglesia
+        // Filiales: las ve el administrador de una iglesia central, siempre, para moverse rápido entre ellas
         // El encargado de la iglesia madre (permiso "filiales") las ve también y entra como monitor
-        const filiales = APP_CONFIG.esSuperadmin
-            ? (APP_CONFIG.iglesias || []).filter(i => i.es_filial && i.activa !== false)
-            : (APP_CONFIG.filiales || []);
-        const entrar = APP_CONFIG.esSuperadmin ? 'cambiarIglesia' : 'entrarFilial';
+        // El super administrador se mueve con el selector de iglesias de arriba
+        const filiales = APP_CONFIG.esSuperadmin ? [] : (APP_CONFIG.filiales || []);
+        const entrar = 'entrarFilial';
         if (filiales.length) {
             agregar('', 'Filiales', 'menu-titulo');
             if (APP_CONFIG.enFilial) agregar('',
