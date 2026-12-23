@@ -639,13 +639,17 @@ function renderizarTablaIglesias(iglesias) {
         return;
     }
 
-    tbody.innerHTML = iglesias.map(i => `
-        <tr class="${i.activa ? '' : 'fila-inactiva'}">
+    // Una central con filiales se despliega: sus filiales quedan debajo, sin buscarlas en la lista
+    const filialesDe = id => iglesias.filter(f => f.madreId === id);
+    const hayMadre = id => iglesias.some(m => m.id === id);
+    const filaIglesia = (i, hija) => `
+        <tr class="${i.activa ? '' : 'fila-inactiva'}${hija ? ' fila-hija' : ''}" ${hija ? `data-madre="${i.madreId}" ${centralesAbiertas.has(i.madreId) ? '' : 'hidden'}` : ''}>
             <td class="celda-nombre">
+                ${!hija && filialesDe(i.id).length ? `<button type="button" class="btn-desplegar" onclick="alternarFilialesDeCentral(${i.id})" aria-expanded="${centralesAbiertas.has(i.id)}" title="Mostrar u ocultar sus filiales"><span class="flecha-desplegar">${centralesAbiertas.has(i.id) ? '▾' : '▸'}</span></button>` : ''}
                 ${escaparHtml(i.nombre)}
+                ${!hija && filialesDe(i.id).length ? `<span class="badge badge-grupo">${filialesDe(i.id).length} filial${filialesDe(i.id).length === 1 ? '' : 'es'}</span>` : ''}
                 ${i.id === APP_CONFIG.id ? '<span class="badge badge-admin">actual</span>' : ''}
                 ${i.activa ? '' : '<span class="badge badge-danger">baja</span>'}
-                ${i.madreId ? `<span class="badge badge-grupo" title="Filial de ${escaparHtml((iglesias.find(m => m.id === i.madreId) || {}).nombre || '')}">filial de ${escaparHtml((iglesias.find(m => m.id === i.madreId) || {}).nombre || '')}</span>` : ''}
             </td>
             <td class="celda-detalle">${escaparHtml(i.departamento) || '—'}</td>
             <td class="celda-detalle">${escaparHtml(i.anciano) || '—'}</td>
@@ -699,7 +703,17 @@ function renderizarTablaIglesias(iglesias) {
                 </button>`}
             </td>
         </tr>
-    `).join('');
+    `;
+    const centrales = iglesias.filter(i => !(i.madreId && hayMadre(i.madreId)));
+    tbody.innerHTML = centrales.map(c => filaIglesia(c, false) + filialesDe(c.id).map(f => filaIglesia(f, true)).join('')).join('');
+}
+
+// Centrales con sus filiales abiertas (se recuerdan al volver a dibujar la tabla)
+const centralesAbiertas = new Set();
+
+function alternarFilialesDeCentral(id) {
+    if (centralesAbiertas.has(id)) centralesAbiertas.delete(id); else centralesAbiertas.add(id);
+    renderizarTablaIglesias(iglesiasCargadas);
 }
 
 // ===== ELIMINAR UNA IGLESIA =====
