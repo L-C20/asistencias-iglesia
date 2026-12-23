@@ -97,6 +97,7 @@ function configDeIglesia(fila) {
     diasEnsayo: normalizarDiasCulto(fila.dias_ensayo),
     // No todas las iglesias registran bautismos
     bautismos: fila.bautismos === true,
+    esFilial: fila.es_filial === true,
     // Máximo de usuarios activos; null = sin límite
     maxUsuarios: fila.max_usuarios === undefined || fila.max_usuarios === null ? null : Number(fila.max_usuarios)
   };

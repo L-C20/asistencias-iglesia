@@ -3217,3 +3217,5 @@ body.rol-monitor .solo-admin { display: none !important; }
 .solicitud-item { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 0; border-bottom: 1px solid var(--borde, #e5e5e5); }
 .solicitud-item > div:first-child { flex: 1; min-width: 160px; }
 .solicitud-acciones { display: flex; gap: 8px; }
+
+.sidebar-menu-item[aria-current="true"] span { color: var(--menu-dorado); font-weight: 600; }

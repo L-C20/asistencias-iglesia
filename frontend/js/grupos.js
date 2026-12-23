@@ -325,6 +325,17 @@ function aplicarConfigEnPantalla() {
             fin.before(rama);
         }
         resto.forEach(g => fin.before(itemDeGrupo(g)));
+
+        // Filiales: solo las ve el super administrador, y solo si marcó alguna al dar de alta una iglesia
+        const filiales = APP_CONFIG.esSuperadmin ? (APP_CONFIG.iglesias || []).filter(i => i.es_filial && i.activa !== false) : [];
+        if (filiales.length) {
+            agregar('', 'Filiales', 'menu-titulo');
+            filiales.forEach(i => agregar('',
+                `<div class="sidebar-menu-item"${i.id === APP_CONFIG.id ? ' aria-current="true"' : ''} onclick="cambiarIglesia(${i.id})" title="Trabajar sobre esta filial">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"></path><path d="M5 21V9l7-5 7 5v12"></path><path d="M10 21v-6h4v6"></path></svg>
+                    <span>${escaparHtml(i.nombre)}</span>
+                </div>`));
+        }
         if (typeof cerrarSidebarAlHacerClick === 'function') cerrarSidebarAlHacerClick();
     }
 

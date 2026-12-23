@@ -34,7 +34,7 @@ router.get('/actual', verifyToken, async (req, res) => {
     };
 
     if (respuesta.esSuperadmin) {
-      const todas = await db.query('SELECT id, nombre, activa FROM iglesias ORDER BY nombre');
+      const todas = await db.query('SELECT id, nombre, activa, COALESCE(es_filial, false) AS es_filial FROM iglesias ORDER BY nombre');
       respuesta.iglesias = todas.rows;
     }
 
@@ -106,9 +106,9 @@ router.post('/', verifyToken, verificarSuperadmin, async (req, res) => {
 
     const iglesia = await client.query(
       // Sin el dato, la iglesia nueva arranca con el máximo de siempre (3)
-      `INSERT INTO iglesias (nombre, departamento, anciano, grupos, dias_culto, bautismos, dias_ensayo, max_usuarios)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
-      [nombre, departamento, anciano, grupos.join(','), diasCulto.join(','), req.body.bautismos === true, diasEnsayo.join(','), maxUsuarios === undefined ? 3 : maxUsuarios]
+      `INSERT INTO iglesias (nombre, departamento, anciano, grupos, dias_culto, bautismos, dias_ensayo, max_usuarios, es_filial)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *`,
+      [nombre, departamento, anciano, grupos.join(','), diasCulto.join(','), req.body.bautismos === true, diasEnsayo.join(','), maxUsuarios === undefined ? 3 : maxUsuarios, req.body.es_filial === true]
     );
     const hash = await bcrypt.hash(adminPassword, 10);
     await client.query(
@@ -149,7 +149,8 @@ router.put('/:id', verifyToken, verificarSuperadmin, async (req, res) => {
            dias_culto = COALESCE($6, dias_culto),
            bautismos = COALESCE($7, bautismos),
            dias_ensayo = COALESCE($9, dias_ensayo),
-           max_usuarios = CASE WHEN $10::boolean THEN $11::int ELSE max_usuarios END
+           max_usuarios = CASE WHEN $10::boolean THEN $11::int ELSE max_usuarios END,
+           es_filial = COALESCE($12, es_filial)
        WHERE id = $8 RETURNING *`,
       [
         nombre,
@@ -162,7 +163,8 @@ router.put('/:id', verifyToken, verificarSuperadmin, async (req, res) => {
         req.params.id,
         diasEnsayo ? diasEnsayo.join(',') : null,
         maxUsuarios !== undefined,
-        maxUsuarios === undefined ? null : maxUsuarios
+        maxUsuarios === undefined ? null : maxUsuarios,
+        req.body.es_filial === undefined ? null : req.body.es_filial === true
       ]
     );
     if (result.rows.length === 0) {

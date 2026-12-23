@@ -278,6 +278,9 @@ async function migrarAIglesias() {
       WHERE id = (SELECT MIN(id) FROM iglesias) OR nombre ILIKE 'dorrego%'`);
   } catch (e) { /* ya existe */ }
 
+  // Filiales: iglesias que el super administrador marca como tales al darlas de alta
+  await pool.query(`ALTER TABLE iglesias ADD COLUMN IF NOT EXISTS es_filial BOOLEAN DEFAULT false`);
+
   // Usuarios nuevos: los que crea un admin de iglesia quedan pendientes hasta que el
   // super administrador los apruebe (aprobado = false). Los existentes quedan aprobados.
   await pool.query(`ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS aprobado BOOLEAN DEFAULT true`);

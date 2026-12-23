@@ -652,6 +652,8 @@ function abrirModalIglesia(id) {
     document.getElementById('iglesiaGrupoCoro').checked = tiene('coro');
 
     document.getElementById('iglesiaBautismos').checked = editando ? iglesia.bautismos === true : false;
+    document.getElementById('bloqueFilial').hidden = !esSuperadmin;
+    document.getElementById('iglesiaFilial').checked = editando ? iglesia.esFilial === true : false;
     // El máximo de usuarios lo fija solo el super administrador; una iglesia nueva arranca con 3
     document.getElementById('bloqueMaxUsuarios').hidden = !esSuperadmin;
     document.getElementById('iglesiaMaxUsuarios').value = editando ? (iglesia.maxUsuarios === null || iglesia.maxUsuarios === undefined ? '' : iglesia.maxUsuarios) : 3;
@@ -720,6 +722,7 @@ async function guardarIglesia(e) {
         const max = maxTexto === '' ? null : Number(maxTexto);
         if (max !== null && (!Number.isInteger(max) || max < 1 || max > 200)) { mostrarToast('El máximo de usuarios debe ser un número de 1 a 200', 'error'); return; }
         datos.max_usuarios = max;
+        datos.es_filial = document.getElementById('iglesiaFilial').checked;
     }
 
     if (!datos.nombre) { mostrarToast('Poné el nombre de la iglesia', 'error'); return; }
