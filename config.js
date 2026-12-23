@@ -98,6 +98,7 @@ function configDeIglesia(fila) {
     // No todas las iglesias registran bautismos
     bautismos: fila.bautismos === true,
     esFilial: fila.es_filial === true,
+    madreId: fila.madre_id === undefined || fila.madre_id === null ? null : Number(fila.madre_id),
     // Máximo de usuarios activos; null = sin límite
     maxUsuarios: fila.max_usuarios === undefined || fila.max_usuarios === null ? null : Number(fila.max_usuarios)
   };

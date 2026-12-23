@@ -281,6 +281,9 @@ async function migrarAIglesias() {
   // Permiso de ver y tomar asistencia en las filiales (el encargado de la iglesia madre)
   await pool.query(`ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS ver_filiales BOOLEAN DEFAULT false`);
 
+  // Filial = iglesia que depende de una central (madre_id), p. ej. las de Luján
+  await pool.query(`ALTER TABLE iglesias ADD COLUMN IF NOT EXISTS madre_id INTEGER`);
+
   // Filiales: iglesias que el super administrador marca como tales al darlas de alta
   await pool.query(`ALTER TABLE iglesias ADD COLUMN IF NOT EXISTS es_filial BOOLEAN DEFAULT false`);
 

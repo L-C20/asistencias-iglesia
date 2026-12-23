@@ -16,6 +16,17 @@ function leerMaxUsuarios(valor) {
   return Number.isInteger(n) && n >= 1 && n <= 200 ? n : NaN;
 }
 
+// Iglesia central de la que depende una filial: null si no es filial; NaN si no vale.
+// Una central no puede ser filial de otra ni de sí misma.
+async function leerMadre(valor, propiaId) {
+  if (valor === undefined) return undefined;
+  if (valor === null || valor === '') return null;
+  const id = Number(valor);
+  if (!Number.isInteger(id) || id === Number(propiaId)) return NaN;
+  const r = await db.query('SELECT id FROM iglesias WHERE id = $1 AND es_filial IS NOT TRUE', [id]);
+  return r.rows.length ? id : NaN;
+}
+
 // Iglesia del usuario logueado: nombre, grupos y, para el super administrador,
 // la lista de todas para poder cambiar - GET /api/iglesias/actual
 router.get('/actual', verifyToken, async (req, res) => {
@@ -34,17 +45,27 @@ router.get('/actual', verifyToken, async (req, res) => {
     };
 
     if (respuesta.esSuperadmin) {
-      const todas = await db.query('SELECT id, nombre, activa, COALESCE(es_filial, false) AS es_filial FROM iglesias ORDER BY nombre');
+      const todas = await db.query('SELECT id, nombre, activa, COALESCE(es_filial, false) AS es_filial, madre_id FROM iglesias ORDER BY nombre');
       respuesta.iglesias = todas.rows;
     }
 
     // Encargado de la iglesia madre: las filiales a las que puede pasar
     if (!respuesta.esSuperadmin) {
-      const propio = await db.query('SELECT iglesia_id, COALESCE(ver_filiales, false) AS ver_filiales FROM usuarios WHERE id = $1 AND activo = true', [req.user.id]);
-      if (propio.rows[0] && propio.rows[0].ver_filiales) {
-        const f = await db.query('SELECT id, nombre FROM iglesias WHERE es_filial = true AND activa <> false ORDER BY nombre');
-        respuesta.filiales = f.rows;
-        respuesta.enFilial = propio.rows[0].iglesia_id !== req.user.iglesia_id;
+      const propio = await db.query('SELECT iglesia_id, rol, COALESCE(ver_filiales, false) AS ver_filiales FROM usuarios WHERE id = $1 AND activo = true', [req.user.id]);
+      const p = propio.rows[0];
+      if (p) {
+        // El admin de una iglesia central ve las filiales que dependen de ella; con el permiso "filiales", todas
+        const f = await db.query(
+          `SELECT id, nombre FROM iglesias WHERE es_filial = true AND activa <> false AND ($1::boolean OR ($2::text = 'admin' AND madre_id = $3::int)) ORDER BY nombre`,
+          [p.ver_filiales, p.rol, p.iglesia_id]);
+        if (f.rows.length) {
+          respuesta.filiales = f.rows;
+          respuesta.enFilial = p.iglesia_id !== req.user.iglesia_id;
+        } else if (p.iglesia_id !== req.user.iglesia_id) {
+          // Está dentro de una filial: siempre puede volver a la suya
+          respuesta.filiales = [];
+          respuesta.enFilial = true;
+        }
       }
     }
 
@@ -92,6 +113,8 @@ router.post('/', verifyToken, verificarSuperadmin, async (req, res) => {
     : normalizarDiasCulto(req.body.dias_culto);
   const diasEnsayo = normalizarDiasCulto(req.body.dias_ensayo);
   const maxUsuarios = leerMaxUsuarios(req.body.max_usuarios);
+  const madreId = await leerMadre(req.body.madre_id, 0);
+  if (Number.isNaN(madreId)) return res.status(400).json({ error: 'La iglesia central elegida no es válida' });
   const adminUsuario = String(req.body.admin_usuario || '').trim();
   const adminPassword = String(req.body.admin_password || '');
 
@@ -116,9 +139,9 @@ router.post('/', verifyToken, verificarSuperadmin, async (req, res) => {
 
     const iglesia = await client.query(
       // Sin el dato, la iglesia nueva arranca con el máximo de siempre (3)
-      `INSERT INTO iglesias (nombre, departamento, anciano, grupos, dias_culto, bautismos, dias_ensayo, max_usuarios, es_filial)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *`,
-      [nombre, departamento, anciano, grupos.join(','), diasCulto.join(','), req.body.bautismos === true, diasEnsayo.join(','), maxUsuarios === undefined ? 3 : maxUsuarios, req.body.es_filial === true]
+      `INSERT INTO iglesias (nombre, departamento, anciano, grupos, dias_culto, bautismos, dias_ensayo, max_usuarios, es_filial, madre_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING *`,
+      [nombre, departamento, anciano, grupos.join(','), diasCulto.join(','), req.body.bautismos === true, diasEnsayo.join(','), maxUsuarios === undefined ? 3 : maxUsuarios, !!madreId, madreId || null]
     );
     const hash = await bcrypt.hash(adminPassword, 10);
     await client.query(
@@ -153,6 +176,9 @@ router.put('/:id', verifyToken, verificarSuperadmin, async (req, res) => {
     const maxUsuarios = leerMaxUsuarios(req.body.max_usuarios);
     if (Number.isNaN(maxUsuarios)) return res.status(400).json({ error: 'El máximo de usuarios debe ser un número entero de 1 a 200' });
 
+    const madreId = await leerMadre(req.body.madre_id, req.params.id);
+    if (Number.isNaN(madreId)) return res.status(400).json({ error: 'La iglesia central elegida no es válida' });
+
     const result = await db.query(
       `UPDATE iglesias
        SET nombre = $1, departamento = $2, anciano = $3, grupos = $4, activa = $5,
@@ -160,7 +186,8 @@ router.put('/:id', verifyToken, verificarSuperadmin, async (req, res) => {
            bautismos = COALESCE($7, bautismos),
            dias_ensayo = COALESCE($9, dias_ensayo),
            max_usuarios = CASE WHEN $10::boolean THEN $11::int ELSE max_usuarios END,
-           es_filial = COALESCE($12, es_filial)
+           es_filial = CASE WHEN $12::boolean THEN $13::int IS NOT NULL ELSE es_filial END,
+           madre_id = CASE WHEN $12::boolean THEN $13::int ELSE madre_id END
        WHERE id = $8 RETURNING *`,
       [
         nombre,
@@ -174,7 +201,8 @@ router.put('/:id', verifyToken, verificarSuperadmin, async (req, res) => {
         diasEnsayo ? diasEnsayo.join(',') : null,
         maxUsuarios !== undefined,
         maxUsuarios === undefined ? null : maxUsuarios,
-        req.body.es_filial === undefined ? null : req.body.es_filial === true
+        madreId !== undefined,
+        madreId === undefined ? null : madreId
       ]
     );
     if (result.rows.length === 0) {

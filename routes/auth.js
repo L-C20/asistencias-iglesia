@@ -129,10 +129,15 @@ router.post('/cambiar-iglesia/:id', verifyToken, verificarSuperadmin, async (req
 router.post('/entrar-filial/:id', verifyToken, async (req, res) => {
   try {
     const u = await db.query(
-      'SELECT id, usuario, rol, iglesia_id FROM usuarios WHERE id = $1 AND activo = true AND ver_filiales = true', [req.user.id]);
+      'SELECT id, usuario, rol, iglesia_id, COALESCE(ver_filiales, false) AS ver_filiales FROM usuarios WHERE id = $1 AND activo = true', [req.user.id]);
     if (u.rows.length === 0) return res.status(403).json({ error: 'No tenés permiso para ver las filiales' });
     const f = await db.query('SELECT * FROM iglesias WHERE id = $1 AND es_filial = true AND activa <> false', [req.params.id]);
     if (f.rows.length === 0) return res.status(404).json({ error: 'Filial no encontrada' });
+    // Permitido: el admin de la iglesia central de la que depende, o quien tenga el permiso "filiales"
+    const propio = u.rows[0];
+    if (!propio.ver_filiales && !(propio.rol === 'admin' && Number(f.rows[0].madre_id) === propio.iglesia_id)) {
+      return res.status(403).json({ error: 'No tenés permiso para ver esa filial' });
+    }
     const user = { id: u.rows[0].id, usuario: u.rows[0].usuario, rol: 'operario' };
     await mov.registrar({ quien: req.user, iglesiaId: f.rows[0].id, categoria: 'sesion', accion: 'Entró a una filial', detalle: f.rows[0].nombre });
     res.json({ success: true, token: firmarToken(user, f.rows[0].id), rol: 'operario' });
