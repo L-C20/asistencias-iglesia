@@ -601,6 +601,15 @@
                             </div>
                         </div>
 
+                        <!-- SECCIÓN MONITORES DE LAS FILIALES (encargado de una iglesia central) -->
+                        <div class="config-section" id="seccionMonitoresFiliales" hidden>
+                            <div class="section-header">
+                                <h3>Monitores de las filiales</h3>
+                            </div>
+                            <p class="ayuda-campo">Cada filial necesita un monitor para tomar asistencia. Usted lo crea y el administrador general lo aprueba antes de que pueda ingresar.</p>
+                            <div id="monitoresFiliales"></div>
+                        </div>
+
                         <!-- SECCIÓN USUARIOS POR APROBAR (solo super administrador) -->
                         <div class="config-section" id="seccionUsuariosPendientes" hidden>
                             <div class="section-header">
@@ -1051,7 +1060,7 @@
                     <div id="bloqueTieneFiliales" hidden>
                         <label class="casilla"><input type="checkbox" id="iglesiaTieneFiliales" onchange="alternarFiliales()"> <span>Esta iglesia tiene filiales</span></label>
                         <div id="bloqueListaFiliales" hidden>
-                            <p class="ayuda-campo">Se crean junto con la iglesia, con sus mismos grupos y días (después se ajustan una por una). Cada filial necesita el usuario de su referente.</p>
+                            <p class="ayuda-campo">Se crean junto con la iglesia, con sus mismos grupos y días (después se ajustan una por una). Los usuarios de cada filial los crea el encargado de la central.</p>
                             <div id="listaFiliales"></div>
                             <button type="button" class="btn btn-secondary btn-sm" onclick="agregarFilaFilial()">+ Agregar filial</button>
                         </div>
@@ -1128,6 +1137,34 @@
         </div>
     </div>
 
+    <div id="modalMonitorFilial" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span id="tituloMonitorFilial">Nuevo monitor</span>
+                <button class="modal-close" onclick="cerrarModal('modalMonitorFilial')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="monitorFilialId">
+                <div class="form-group">
+                    <label>Nombre de usuario:</label>
+                    <input type="text" id="monitorFilialUsuario" autocapitalize="none" autocorrect="off" spellcheck="false">
+                </div>
+                <div class="form-group">
+                    <label>Contraseña:</label>
+                    <div class="campo-clave">
+                        <input type="password" id="monitorFilialPassword" placeholder="Mínimo 6 caracteres" autocomplete="new-password">
+                        <button type="button" class="btn-ojo" onclick="alternarClave(this)" aria-label="Mostrar contraseña" title="Mostrar contraseña"></button>
+                    </div>
+                </div>
+                <p class="ayuda-campo">Podrá ingresar cuando el administrador general lo apruebe.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="cerrarModal('modalMonitorFilial')">Cancelar</button>
+                <button type="button" class="btn btn-primary" onclick="guardarMonitorFilial()">Crear monitor</button>
+            </div>
+        </div>
+    </div>
+
     <div id="modalAgregarFiliales" class="modal">
         <div class="modal-content">
             <div class="modal-header">
@@ -1136,7 +1173,7 @@
             </div>
             <div class="modal-body">
                 <input type="hidden" id="agregarFilialesCentralId">
-                <p class="ayuda-campo">Nacen con los mismos grupos y días de la central (después se ajustan una por una). Cada filial necesita el usuario de su referente.</p>
+                <p class="ayuda-campo">Nacen con los mismos grupos y días de la central (después se ajustan una por una). Los usuarios de cada filial los crea el encargado de la central.</p>
                 <div id="listaFilialesExtra"></div>
                 <button type="button" class="btn btn-secondary btn-sm" onclick="agregarFilaFilial('listaFilialesExtra')">+ Agregar filial</button>
             </div>

@@ -56,6 +56,7 @@ function actualizarVisibilidadPorRol() {
     const seccionPendientes = document.getElementById('seccionUsuariosPendientes');
     if (seccionPendientes) seccionPendientes.hidden = !esSuperadmin;
     if (esSuperadmin) cargarUsuariosPendientes();
+    if (esAdmin && !esSuperadmin) cargarMonitoresFiliales();
     const seccionMinisterios = document.getElementById('seccionMinisterios');
     if (seccionMinisterios) seccionMinisterios.hidden = !esSuperadmin;
     const seccionMovimientos = document.getElementById('seccionMovimientos');
@@ -450,18 +451,81 @@ function agregarFilaFilial(idLista) {
             <strong>Filial ${lista.children.length + 1}</strong>
             <button type="button" class="btn btn-sm btn-danger" onclick="this.closest('.fila-filial').remove()" title="Quitar">Quitar</button>
         </div>
-        <div class="form-group"><label>Nombre de la filial:</label><input type="text" class="filial-nombre" placeholder="Ej.: Filial Norte"></div>
-        <div class="form-group"><label>Usuario del referente:</label><input type="text" class="filial-usuario" autocapitalize="none" autocorrect="off" spellcheck="false"></div>
-        <div class="form-group"><label>Contraseña:</label><input type="text" class="filial-password" placeholder="Mínimo 6 caracteres" autocomplete="off"></div>`;
+        <div class="form-group"><label>Nombre de la filial:</label><input type="text" class="filial-nombre" placeholder="Ej.: Filial Norte"></div>`;
     lista.appendChild(fila);
 }
 
 function leerFilialesDelFormulario(idLista = 'listaFiliales') {
     return [...document.querySelectorAll(`#${idLista} .fila-filial`)].map(f => ({
-        nombre: f.querySelector('.filial-nombre').value.trim(),
-        admin_usuario: f.querySelector('.filial-usuario').value.trim(),
-        admin_password: f.querySelector('.filial-password').value
+        nombre: f.querySelector('.filial-nombre').value.trim()
     }));
+}
+
+// ===== MONITORES DE LAS FILIALES (encargado de una central) =====
+async function cargarMonitoresFiliales() {
+    const seccion = document.getElementById('seccionMonitoresFiliales');
+    const cont = document.getElementById('monitoresFiliales');
+    if (!seccion || !cont) return;
+    try {
+        const r = await fetch(`${API_URL}/usuarios/filiales`, { headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` } });
+        if (!r.ok) return;
+        const filiales = await r.json();
+        seccion.hidden = filiales.length === 0;
+        cont.innerHTML = filiales.map(f => `
+            <div class="fila-filial">
+                <div class="fila-filial-cabecera">
+                    <strong>${escaparHtml(f.nombre)}</strong>
+                    <button type="button" class="btn btn-primary btn-sm" onclick="abrirModalMonitorFilial(${f.id}, this.dataset.nombre)" data-nombre="${escaparHtml(f.nombre)}" ${f.max !== null && f.usados >= f.max ? 'disabled title="Se alcanzó el máximo de usuarios"' : ''}>Nuevo monitor</button>
+                </div>
+                ${f.usuarios.length === 0 ? '<p class="ayuda-campo">Todavía no tiene monitores.</p>' : f.usuarios.map(u => `
+                    <div class="solicitud-item">
+                        <div><strong>${escaparHtml(u.usuario)}</strong> · ${u.rol === 'admin' ? 'Admin' : 'Monitor'}
+                            <span class="badge ${u.aprobado && u.activo ? 'badge-success' : 'badge-danger'}">${u.aprobado ? (u.activo ? 'Activo' : 'Inactivo') : 'Pendiente de aprobación'}</span>
+                        </div>
+                        ${u.rol === 'operario' ? `<div class="solicitud-acciones"><button type="button" class="btn btn-danger btn-sm" onclick="quitarMonitorFilial(${f.id}, ${u.id}, this.dataset.usuario)" data-usuario="${escaparHtml(u.usuario)}">Quitar</button></div>` : ''}
+                    </div>`).join('')}
+            </div>`).join('');
+    } catch (e) { /* sin conexión */ }
+}
+
+function abrirModalMonitorFilial(id, nombre) {
+    document.getElementById('monitorFilialId').value = id;
+    document.getElementById('tituloMonitorFilial').textContent = `Nuevo monitor · ${nombre}`;
+    document.getElementById('monitorFilialUsuario').value = '';
+    document.getElementById('monitorFilialPassword').value = '';
+    document.getElementById('modalMonitorFilial').classList.add('show');
+}
+
+async function guardarMonitorFilial() {
+    const id = document.getElementById('monitorFilialId').value;
+    const usuario = document.getElementById('monitorFilialUsuario').value.trim();
+    const password = document.getElementById('monitorFilialPassword').value;
+    if (!usuario) { mostrarToast('Indicá el nombre de usuario', 'error'); return; }
+    if (password.length < 6) { mostrarToast('La contraseña debe tener al menos 6 caracteres', 'error'); return; }
+    try {
+        const r = await fetch(`${API_URL}/usuarios/filiales/${id}/monitores`, {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ usuario, password })
+        });
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok) { mostrarToast(data.error || 'Ocurrió un error', 'error'); return; }
+        cerrarModal('modalMonitorFilial');
+        mostrarToast('Monitor creado. Podrá ingresar cuando sea aprobado.', 'success');
+        cargarMonitoresFiliales();
+    } catch (e) { mostrarToast('No se pudo crear el monitor', 'error'); }
+}
+
+async function quitarMonitorFilial(filialId, uid, usuario) {
+    const ok = await confirmar({ titulo: 'Quitar monitor', mensaje: `¿Quitar a ${usuario}?\n\nYa no va a poder entrar a la aplicación.`, confirmar: 'Quitar', peligroso: true });
+    if (!ok) return;
+    try {
+        const r = await fetch(`${API_URL}/usuarios/filiales/${filialId}/monitores/${uid}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` } });
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok) { mostrarToast(data.error || 'Ocurrió un error', 'error'); return; }
+        mostrarToast('Monitor quitado', 'success');
+        cargarMonitoresFiliales();
+    } catch (e) { mostrarToast('No se pudo quitar el monitor', 'error'); }
 }
 
 // Sumar filiales a una central que ya existe
@@ -481,8 +545,6 @@ async function guardarFilialesExtra() {
     if (filiales.length === 0) { mostrarToast('Agregá al menos una filial', 'error'); return; }
     for (const f of filiales) {
         if (!f.nombre) { mostrarToast('Poné el nombre de cada filial', 'error'); return; }
-        if (!f.admin_usuario) { mostrarToast(`Indicá el usuario del referente de ${f.nombre}`, 'error'); return; }
-        if (f.admin_password.length < 6) { mostrarToast(`La contraseña de ${f.nombre} debe tener al menos 6 caracteres`, 'error'); return; }
     }
     const boton = document.getElementById('btnGuardarFiliales');
     boton.disabled = true;
@@ -840,8 +902,6 @@ async function guardarIglesia(e) {
             if (filiales.length === 0) { mostrarToast('Agregá al menos una filial o destildá "tiene filiales"', 'error'); return; }
             for (const f of filiales) {
                 if (!f.nombre) { mostrarToast('Poné el nombre de cada filial', 'error'); return; }
-                if (!f.admin_usuario) { mostrarToast(`Indicá el usuario del referente de ${f.nombre}`, 'error'); return; }
-                if (f.admin_password.length < 6) { mostrarToast(`La contraseña de ${f.nombre} debe tener al menos 6 caracteres`, 'error'); return; }
             }
             datos.filiales = filiales;
         }

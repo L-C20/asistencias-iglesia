@@ -61,6 +61,87 @@ async function cupoDeUsuarios(iglesiaId) {
 
 const mensajeCupo = max => `Esta iglesia ya alcanzó el máximo de ${max} usuarios. Desactivá uno para crear otro.`;
 
+// Filiales de la iglesia del usuario logueado (admin de una central), con sus usuarios
+async function filialesDeMiIglesia(req) {
+  const f = await db.query('SELECT id, nombre, max_usuarios FROM iglesias WHERE madre_id = $1 AND es_filial = true AND activa <> false ORDER BY nombre', [req.user.iglesia_id]);
+  return f.rows;
+}
+
+// GET /api/usuarios/filiales - Filiales de mi iglesia y sus monitores (admin de la central)
+router.get('/filiales', verifyToken, verificarAdmin, async (req, res) => {
+  try {
+    const filiales = await filialesDeMiIglesia(req);
+    const salida = [];
+    for (const f of filiales) {
+      const u = await db.query(
+        `SELECT id, usuario, rol, activo, COALESCE(aprobado, true) AS aprobado FROM usuarios WHERE iglesia_id = $1 AND rol <> 'superadmin' ORDER BY fecha_creacion`, [f.id]);
+      const cupo = await cupoDeUsuarios(f.id);
+      salida.push({ id: f.id, nombre: f.nombre, max: cupo.max, usados: cupo.usados, usuarios: u.rows });
+    }
+    res.json(salida);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// POST /api/usuarios/filiales/:id/monitores - El encargado de la central crea un monitor en su filial;
+// queda pendiente hasta que lo apruebe el super administrador
+router.post('/filiales/:id/monitores', verifyToken, verificarAdmin, async (req, res) => {
+  try {
+    const filial = (await filialesDeMiIglesia(req)).find(f => f.id === Number(req.params.id));
+    if (!filial) return res.status(404).json({ error: 'Filial no encontrada' });
+
+    const usuario = String(req.body.usuario || '').trim();
+    const password = String(req.body.password || '');
+    if (!usuario || !password) return res.status(400).json({ error: 'Usuario y contraseña requeridos' });
+    if (password.length < LARGO_MINIMO_PASSWORD) {
+      return res.status(400).json({ error: `La contraseña debe tener al menos ${LARGO_MINIMO_PASSWORD} caracteres` });
+    }
+    const cupo = await cupoDeUsuarios(filial.id);
+    if (cupo.max !== null && cupo.usados >= cupo.max) return res.status(403).json({ error: mensajeCupo(cupo.max) });
+    const existente = await db.query('SELECT id FROM usuarios WHERE LOWER(usuario) = LOWER($1)', [usuario]);
+    if (existente.rows.length > 0) return res.status(400).json({ error: 'Usuario ya existe' });
+
+    const hash = await bcrypt.hash(password, 10);
+    const r = await db.query(
+      `INSERT INTO usuarios (usuario, password, rol, activo, iglesia_id, aprobado, creado_por)
+       VALUES ($1, $2, 'operario', true, $3, false, $4)
+       RETURNING id, usuario, rol, activo, aprobado`,
+      [usuario, hash, filial.id, req.user.usuario]
+    );
+    await mov.registrar({ quien: req.user, iglesiaId: filial.id, categoria: 'usuarios', accion: 'Creó un usuario (pendiente de aprobación)', detalle: `${usuario} · Monitor · ${filial.nombre}` });
+    res.status(201).json(r.rows[0]);
+  } catch (error) {
+    console.error('❌ Error creando monitor de filial:', error.message);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// DELETE /api/usuarios/filiales/:id/monitores/:uid - Quita un monitor de una filial de mi iglesia
+router.delete('/filiales/:id/monitores/:uid', verifyToken, verificarAdmin, async (req, res) => {
+  try {
+    const filial = (await filialesDeMiIglesia(req)).find(f => f.id === Number(req.params.id));
+    if (!filial) return res.status(404).json({ error: 'Filial no encontrada' });
+    const r = await db.query("DELETE FROM usuarios WHERE id = $1 AND iglesia_id = $2 AND rol = 'operario' RETURNING usuario", [req.params.uid, filial.id]);
+    if (r.rows.length === 0) return res.status(404).json({ error: 'Monitor no encontrado' });
+    await mov.registrar({ quien: req.user, iglesiaId: filial.id, categoria: 'usuarios', accion: 'Eliminó un usuario', detalle: `${r.rows[0].usuario} · ${filial.nombre}` });
+    res.json({ mensaje: 'Monitor eliminado' });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// En una filial solo se crean monitores (salvo el super administrador)
+async function soloMonitoresEnFilial(req, res, rol) {
+  if (rol !== 'admin' || req.user.rol === 'superadmin') return true;
+  const r = await db.query('SELECT es_filial FROM iglesias WHERE id = $1', [req.user.iglesia_id]);
+  if (r.rows[0] && r.rows[0].es_filial === true) {
+    res.status(403).json({ error: 'En una filial solo se pueden crear monitores' });
+    return false;
+  }
+  return true;
+}
+
 // GET /api/usuarios/pendientes - Usuarios esperando aprobación, de todas las iglesias (solo super administrador)
 router.get('/pendientes', verifyToken, verificarSuperadmin, async (req, res) => {
   try {
@@ -151,6 +232,8 @@ router.post('/crear', verifyToken, verificarAdmin, async (req, res) => {
       return res.status(400).json({ error: 'Rol inválido' });
     }
 
+    if (!(await soloMonitoresEnFilial(req, res, rol))) return;
+
     const cupo = await cupoDeUsuarios(req.user.iglesia_id);
     if (cupo.max !== null && cupo.usados >= cupo.max) {
       return res.status(403).json({ error: mensajeCupo(cupo.max) });
@@ -220,6 +303,7 @@ router.put('/:id', verifyToken, verificarAdmin, async (req, res) => {
       if (!ROLES_ASIGNABLES.includes(rol)) {
         return res.status(400).json({ error: 'Rol inválido' });
       }
+      if (!(await soloMonitoresEnFilial(req, res, rol))) return;
       values.push(rol);
       cambios.push(`rol = $${values.length}`);
     }

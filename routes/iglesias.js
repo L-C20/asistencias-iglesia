@@ -118,23 +118,16 @@ router.post('/', verifyToken, verificarSuperadmin, async (req, res) => {
   const adminUsuario = String(req.body.admin_usuario || '').trim();
   const adminPassword = String(req.body.admin_password || '');
 
-  // Filiales que se crean junto con esta iglesia: { nombre, admin_usuario, admin_password }
+  // Filiales que se crean junto con esta iglesia (solo el nombre): { nombre }
   const filiales = Array.isArray(req.body.filiales) ? req.body.filiales.map(f => ({
-    nombre: String((f && f.nombre) || '').trim(),
-    usuario: String((f && f.admin_usuario) || '').trim(),
-    password: String((f && f.admin_password) || '')
+    nombre: String((f && f.nombre) || '').trim()
   })) : [];
   if (filiales.length > 0 && madreId) return res.status(400).json({ error: 'Una filial no puede tener filiales' });
   if (filiales.length > 20) return res.status(400).json({ error: 'Máximo 20 filiales por vez' });
   for (const f of filiales) {
     if (!f.nombre) return res.status(400).json({ error: 'Poné el nombre de cada filial' });
-    if (!f.usuario) return res.status(400).json({ error: `Indicá el usuario del referente de ${f.nombre}` });
-    if (f.password.length < LARGO_MINIMO_PASSWORD) {
-      return res.status(400).json({ error: `La contraseña de ${f.nombre} debe tener al menos ${LARGO_MINIMO_PASSWORD} caracteres` });
-    }
   }
-  const usuariosNuevos = [adminUsuario, ...filiales.map(f => f.usuario)].map(u => u.toLowerCase());
-  if (new Set(usuariosNuevos).size !== usuariosNuevos.length) return res.status(400).json({ error: 'Hay usuarios repetidos en el formulario' });
+  const usuariosNuevos = [adminUsuario.toLowerCase()];
   const nombresNuevos = [nombre, ...filiales.map(f => f.nombre)].map(n => n.toLowerCase());
   if (new Set(nombresNuevos).size !== nombresNuevos.length) return res.status(400).json({ error: 'Hay iglesias con el mismo nombre en el formulario' });
 
@@ -176,11 +169,7 @@ router.post('/', verifyToken, verificarSuperadmin, async (req, res) => {
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, true, $9) RETURNING id`,
         [f.nombre, departamento, anciano, grupos.join(','), diasCulto.join(','), req.body.bautismos === true, diasEnsayo.join(','), maxUsuarios === undefined ? 3 : maxUsuarios, iglesia.rows[0].id]
       );
-      await client.query(
-        'INSERT INTO usuarios (usuario, password, rol, nombre_completo, iglesia_id) VALUES ($1, $2, $3, $4, $5)',
-        [f.usuario, await bcrypt.hash(f.password, 10), 'admin', f.usuario, fi.rows[0].id]
-      );
-      await mov.registrar({ quien: req.user, iglesiaId: fi.rows[0].id, categoria: 'iglesias', accion: 'Creó una filial', detalle: `${f.nombre} · de ${nombre} · referente: ${f.usuario}` });
+      await mov.registrar({ quien: req.user, iglesiaId: fi.rows[0].id, categoria: 'iglesias', accion: 'Creó una filial', detalle: `${f.nombre} · de ${nombre}` });
     }
 
     await client.query('COMMIT');
@@ -196,25 +185,17 @@ router.post('/', verifyToken, verificarSuperadmin, async (req, res) => {
   }
 });
 
-// Suma filiales a una iglesia central que ya existe; nacen con sus grupos y días
-// POST /api/iglesias/:id/filiales  Body: { filiales: [{ nombre, admin_usuario, admin_password }] }
+// Suma filiales a una iglesia central que ya existe; nacen con sus grupos y días, sin usuarios
+// POST /api/iglesias/:id/filiales  Body: { filiales: [{ nombre }] }
 router.post('/:id/filiales', verifyToken, verificarSuperadmin, async (req, res) => {
   const lista = Array.isArray(req.body.filiales) ? req.body.filiales.map(f => ({
-    nombre: String((f && f.nombre) || '').trim(),
-    usuario: String((f && f.admin_usuario) || '').trim(),
-    password: String((f && f.admin_password) || '')
+    nombre: String((f && f.nombre) || '').trim()
   })) : [];
   if (lista.length === 0) return res.status(400).json({ error: 'Agregá al menos una filial' });
   if (lista.length > 20) return res.status(400).json({ error: 'Máximo 20 filiales por vez' });
   for (const f of lista) {
     if (!f.nombre) return res.status(400).json({ error: 'Poné el nombre de cada filial' });
-    if (!f.usuario) return res.status(400).json({ error: `Indicá el usuario del referente de ${f.nombre}` });
-    if (f.password.length < LARGO_MINIMO_PASSWORD) {
-      return res.status(400).json({ error: `La contraseña de ${f.nombre} debe tener al menos ${LARGO_MINIMO_PASSWORD} caracteres` });
-    }
   }
-  const usuarios = lista.map(f => f.usuario.toLowerCase());
-  if (new Set(usuarios).size !== usuarios.length) return res.status(400).json({ error: 'Hay usuarios repetidos en el formulario' });
   const nombres = lista.map(f => f.nombre.toLowerCase());
   if (new Set(nombres).size !== nombres.length) return res.status(400).json({ error: 'Hay filiales con el mismo nombre en el formulario' });
 
@@ -225,8 +206,6 @@ router.post('/:id/filiales', verifyToken, verificarSuperadmin, async (req, res) 
     const c = central.rows[0];
     if (c.es_filial === true) return res.status(400).json({ error: 'Una filial no puede tener filiales' });
 
-    const existente = await client.query('SELECT usuario FROM usuarios WHERE LOWER(usuario) = ANY($1::text[])', [usuarios]);
-    if (existente.rows.length > 0) return res.status(400).json({ error: `El usuario ${existente.rows[0].usuario} ya existe` });
     const mismoNombre = await client.query('SELECT nombre FROM iglesias WHERE LOWER(nombre) = ANY($1::text[])', [nombres]);
     if (mismoNombre.rows.length > 0) return res.status(400).json({ error: `Ya existe una iglesia llamada ${mismoNombre.rows[0].nombre}` });
 
@@ -238,16 +217,11 @@ router.post('/:id/filiales', verifyToken, verificarSuperadmin, async (req, res) 
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, true, $9) RETURNING *`,
         [f.nombre, c.departamento, c.anciano, c.grupos, c.dias_culto, c.bautismos === true, c.dias_ensayo, c.max_usuarios === undefined ? 3 : c.max_usuarios, c.id]
       );
-      await client.query(
-        'INSERT INTO usuarios (usuario, password, rol, nombre_completo, iglesia_id) VALUES ($1, $2, $3, $4, $5)',
-        [f.usuario, await bcrypt.hash(f.password, 10), 'admin', f.usuario, fi.rows[0].id]
-      );
       creadas.push(fi.rows[0]);
     }
     await client.query('COMMIT');
     for (const fi of creadas) {
-      const f = lista.find(x => x.nombre === fi.nombre);
-      await mov.registrar({ quien: req.user, iglesiaId: fi.id, categoria: 'iglesias', accion: 'Creó una filial', detalle: `${fi.nombre} · de ${c.nombre} · referente: ${f ? f.usuario : ''}` });
+      await mov.registrar({ quien: req.user, iglesiaId: fi.id, categoria: 'iglesias', accion: 'Creó una filial', detalle: `${fi.nombre} · de ${c.nombre}` });
     }
     res.status(201).json({ success: true, filiales: creadas.map(configDeIglesia) });
   } catch (error) {
